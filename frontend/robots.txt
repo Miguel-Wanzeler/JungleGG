@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://jungglegg.com/sitemap.xml
+Sitemap: https://web-production-36833dbf.up.railway.app/sitemap.xml
