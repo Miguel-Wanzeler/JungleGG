@@ -564,7 +564,12 @@ def processar_situacoes(partida, stats, ids_campeao):
             None,
         )
         if adversario:
-            id_adversario = ids_campeao[adversario["championId"]]
+            # championId desconhecido (campeão novo ou dado estranho) não
+            # vira confronto: foi assim que nomes como 'Locke' e 'Zaahen'
+            # (nomes de jogador, não de campeão) entraram nos dados antigos.
+            id_adversario = ids_campeao.get(adversario["championId"])
+            if not id_adversario:
+                continue
             confronto = estatistica.setdefault("confrontos", {}).setdefault(
                 id_adversario,
                 {"jogos": 0, "vitorias": 0},
