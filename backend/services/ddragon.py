@@ -198,6 +198,7 @@ async def _carregar_itens():
             "custo_base": i["gold"]["base"],  # preço só da parte que falta comprar
             "compra_de": i.get("from", []),  # ids dos itens que formam este
             "vira": i.get("into", []),  # ids dos itens que este ajuda a formar
+            "tags": i.get("tags", []),  # ex.: ["Boots"] — bota vira bota melhorada, mas é item final
             "icone": f"{BASE}/cdn/{versao}/img/item/{i['image']['full']}",
             # "11" é o código do mapa Summoner's Rift. Evita itens de outros modos.
             "no_mapa": i.get("maps", {}).get("11", False),

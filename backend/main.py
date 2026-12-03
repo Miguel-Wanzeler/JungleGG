@@ -247,10 +247,14 @@ async def listar_campeoes():
 ITENS_NAO_FINAIS = {"2055", "3340", "3363", "3364", "3330", "2003"}
 
 def _eh_item_final(item):
+    # Bota é item final mesmo tendo "vira": no patch atual ela vira uma
+    # bota melhorada (ex.: 3047 -> 3174), mas ninguém compra bota pensando
+    # nela como componente. Sem essa exceção, as builds perdiam a bota.
+    eh_bota = "Boots" in item.get("tags", [])
     return (
         item["no_mapa"]
         and item["comprando"]
-        and not item.get("vira")
+        and (not item.get("vira") or eh_bota)
         and str(item["id"]) not in ITENS_NAO_FINAIS
         and item.get("custo_total", 0) >= 300
     )
