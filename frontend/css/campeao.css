@@ -225,8 +225,10 @@
   color:var(--suave);
   font-size:10px;
   line-height:1.15;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  white-space:normal;
 }
 .clear-build small{
   color:var(--suave);
