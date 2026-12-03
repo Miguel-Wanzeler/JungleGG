@@ -432,7 +432,7 @@ async function carregar(){
                 <strong>${matchup.nome}</strong>
                 <small>
                   ${pct(matchup.win)} em ${matchup.jogos} partidas
-                  <span>· Rotação ${numero(matchup.presenca)}%</span>
+                  <span title="Parcela dos confrontos registrados deste campeão">· ${numero(matchup.presenca)}% dos confrontos</span>
                 </small>
                 <span class="matchup__amostra">${matchup.confianca}</span>
               </div>
