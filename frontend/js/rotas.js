@@ -101,8 +101,25 @@ async function obterImagemMapa(id) {
   return imagemMapa;
 }
 
+const ORDEM_LADO_AZUL = ["Red", "Krugs", "Raptores", "Lobos", "Blue", "Gromp"];
+const ORDEM_LADO_VERMELHO = ["Blue", "Gromp", "Lobos", "Raptores", "Red", "Krugs"];
+
+function ordenarPassosPorLado(passos) {
+  if (ladoSelecionado !== "red") return passos;
+  // No lado vermelho começa-se pelo outro buff: quem começa no Red no azul,
+  // começa no Blue no vermelho (e vice-versa, caso do Wukong/Nidalee).
+  const ordemVermelha = passos[0]?.nome === "Blue" ? ORDEM_LADO_AZUL : ORDEM_LADO_VERMELHO;
+  const tempos = passos.map((passo) => passo.tempo);
+  return [...passos]
+    .sort((a, b) => ordemVermelha.indexOf(a.nome) - ordemVermelha.indexOf(b.nome))
+    .map((passo, indice) => ({
+      ...passo,
+      tempo: tempos[indice],
+    }));
+}
+
 function obterCoordenadas(passos) {
-  return passos.map((passo, indice) => {
+  return ordenarPassosPorLado(passos).map((passo, indice) => {
     const [xOriginal, yOriginal] = POSICOES_ACAMPAMENTOS[passo.nome] || [50, 50];
     const x = ladoSelecionado === "red" ? 100 - xOriginal : xOriginal;
     const y = ladoSelecionado === "red" ? 100 - yOriginal : yOriginal;
@@ -129,7 +146,7 @@ function desenharMapa(passos) {
 }
 
 function desenharPassos(passos) {
-  $("#rota-passos").innerHTML = passos.map((passo, indice) => `
+  $("#rota-passos").innerHTML = ordenarPassosPorLado(passos).map((passo, indice) => `
     <article class="rota-passo">
       <span class="rota-passo__numero">${indice + 1}</span>
       <img src="${escapar(passo.imagem)}" alt="" loading="lazy">
@@ -175,7 +192,7 @@ function desenharRotasPopulares() {
           <strong>${escapar(campeao.nome)}</strong>
         </span>
         <span class="rota-popular__passos" aria-label="Ordem dos acampamentos">
-          ${campeao.clear.map((passo, indice) => `
+          ${ordenarPassosPorLado(campeao.clear).map((passo, indice) => `
             ${indice ? '<span class="rota-popular__seta" aria-hidden="true">›</span>' : ""}
             <img src="${escapar(passo.imagem)}" alt="${escapar(nomeAcampamento(passo.nome))}"
                  title="${escapar(nomeAcampamento(passo.nome))}" loading="lazy">`).join("")}
@@ -342,6 +359,7 @@ document.querySelectorAll(".seletor-lado__botao").forEach((botao) => {
       opcao.setAttribute("aria-pressed", String(opcao === botao));
     });
     desenharMapa(passosAtuais);
+    desenharPassos(passosAtuais);
     desenharRotasPopulares();
   });
 });
