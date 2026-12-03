@@ -27,6 +27,7 @@ recuperados em lotes de até 20 partidas, sem recontar os resultados gerais.
 import json
 import os
 import random
+import shutil
 import sys
 import time
 from datetime import datetime
@@ -52,7 +53,26 @@ MAX_TIMELINES_RETROATIVAS = 20  # limita chamadas extras por execução do colet
 MAX_HABILIDADES_RETROATIVAS = 20  # recupera ordens sem reprocessar mapas
 MAX_SITUACOES_RETROATIVAS = 20  # cria dados por lado e matchup em lotes
 
-PASTA_DADOS = Path(__file__).resolve().parent / "data"
+# Pasta dos dados: por padrao backend/data. No Railway, DADOS_DIR aponta para
+# o Volume (ex.: /app/backend/data) para os dados sobreviverem aos redeploys.
+# Se a pasta estiver vazia, a semente do repo e copiada (ver _garantir_dados).
+PASTA_DADOS = Path(os.environ.get("DADOS_DIR") or Path(__file__).resolve().parent / "data")
+PASTA_SEMENTE = Path(__file__).resolve().parent / "data"
+ARQUIVOS_VISTOS = ["partidas_vistas.txt", "timelines_vistas.txt", "recomendacoes_vistas.txt", "habilidades_vistas.txt", "situacoes_vistas.txt"]
+
+def _garantir_dados():
+    """Se a pasta de dados (ex.: Volume) estiver vazia, copia a semente do repo."""
+    if PASTA_DADOS == PASTA_SEMENTE or ARQ_STATS.exists():
+        return
+    semente = PASTA_SEMENTE / "estatisticas.json"
+    if not semente.exists():
+        return
+    PASTA_DADOS.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(semente, ARQ_STATS)
+    for nome in ARQUIVOS_VISTOS:
+        origem = PASTA_SEMENTE / nome
+        if origem.exists():
+            shutil.copyfile(origem, PASTA_DADOS / nome)
 ARQ_STATS = PASTA_DADOS / "estatisticas.json"
 ARQ_VISTAS = PASTA_DADOS / "partidas_vistas.txt"
 ARQ_TIMELINES = PASTA_DADOS / "timelines_vistas.txt"
@@ -112,6 +132,7 @@ def mapa_campeoes():
 # ARQUIVOS (ler e salvar o que já foi coletado)
 # ----------------------------------------------------------------------
 def carregar():
+    _garantir_dados()
     if ARQ_STATS.exists():
         stats = json.loads(ARQ_STATS.read_text(encoding="utf-8"))
     else:

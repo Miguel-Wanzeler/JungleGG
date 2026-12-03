@@ -1,6 +1,7 @@
 # uvicorn main:app --reload --app-dir backend
 import httpx
 import os
+import shutil
 import asyncio
 import subprocess
 import sys
@@ -41,6 +42,7 @@ COLETOR_LOCK = asyncio.Lock()
 _CACHE_STATS = {"mtime": None, "dados": {}}
 
 def carregar_estatisticas():
+    _garantir_dados()
     if not ARQUIVO_STATS.exists():
         return {}
     mtime = ARQUIVO_STATS.stat().st_mtime
@@ -825,8 +827,30 @@ async def verificar_produto_riot():
 PASTA_FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 app.mount("/", StaticFiles(directory=PASTA_FRONTEND, html=True), name="frontend")
 
-# Arquivo que o coletor de partidas vai gerar (ainda não existe)
-ARQUIVO_STATS = Path(__file__).resolve().parent / "data" / "estatisticas.json"
+# Pasta dos dados: por padrao backend/data (o que vem no repo). No Railway,
+# configure a variavel DADOS_DIR=/app/backend/data e anexe um Volume nesse
+# caminho — sem isso, os dados coletados somem a cada redeploy, porque o
+# disco do container e descartado (foi assim que o site caiu de ~2.279 para
+# 1.392 partidas em 03/12/2026).
+PASTA_DADOS = Path(os.environ.get("DADOS_DIR") or Path(__file__).resolve().parent / "data")
+ARQUIVO_STATS = PASTA_DADOS / "estatisticas.json"
+# Copia de seguranca que vem no repo (backend/data/estatisticas.json).
+PASTA_SEMENTE = Path(__file__).resolve().parent / "data"
+ARQUIVOS_VISTOS = ["partidas_vistas.txt", "timelines_vistas.txt", "recomendacoes_vistas.txt", "habilidades_vistas.txt", "situacoes_vistas.txt"]
+
+def _garantir_dados():
+    """Se a pasta de dados (ex.: Volume) estiver vazia, copia a semente do repo."""
+    if PASTA_DADOS == PASTA_SEMENTE or ARQUIVO_STATS.exists():
+        return
+    semente = PASTA_SEMENTE / "estatisticas.json"
+    if not semente.exists():
+        return
+    PASTA_DADOS.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(semente, ARQUIVO_STATS)
+    for nome in ARQUIVOS_VISTOS:
+        origem = PASTA_SEMENTE / nome
+        if origem.exists():
+            shutil.copyfile(origem, PASTA_DADOS / nome)
 
 # Campeões com poucas partidas dão taxas enganosas, então são ignorados
 MIN_JOGOS = 30
