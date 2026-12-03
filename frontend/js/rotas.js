@@ -13,13 +13,21 @@ const CLASSES = {
 // Medidas nas clareiras da selva: Red [30, 70] fica no sudoeste, Blue [30, 36]
 // e Gromp [31, 22] no noroeste — as antigas [39, 41] e [38, 29] estavam
 // deslocadas para o leste, por isso os marcadores 5 e 6 caíam fora do acampamento.
+// Posicoes dos campos no mapa quadrado (map11.png), em % da imagem.
+// Fonte: coordenadas reais do mapa do jogo (0 a 15000, origem embaixo-esquerda):
+// Gromp (2100, 8400), Blue (3800, 7800), Lobos (5200, 6500),
+// Raptores (6800, 5300), Red (7900, 4100), Krugs (8500, 2700).
+// Conversao: x% = x / 150 ; y% = 100 - y / 150 (a imagem tem a origem no topo).
+// As coordenadas do PR #2 estavam erradas: seguiam a diagonal do rio, por isso
+// os marcadores apareciam sobre o rio em vez de nas clareiras da selva azul.
+// Estas foram conferidas desenhando os marcadores sobre o map11.png.
 const POSICOES_ACAMPAMENTOS = {
-  Red: [30, 70],
-  Krugs: [40, 79],
-  Raptores: [54, 64],
-  Lobos: [48, 50],
-  Blue: [30, 36],
-  Gromp: [31, 22],
+  Red: [53, 73],
+  Krugs: [57, 82],
+  Raptores: [45, 65],
+  Lobos: [35, 57],
+  Blue: [25, 48],
+  Gromp: [14, 44],
 };
 
 const escapar = (valor) => String(valor ?? "").replace(/[&<>"']/g, (caractere) => ({
