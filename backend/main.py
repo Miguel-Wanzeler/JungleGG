@@ -20,6 +20,7 @@ from services.ddragon import (
     obter_itens_por_ids,
     obter_mapa_summoners_rift,
     obter_runas_por_ids,
+    obter_versao,
     resolver_id,
 )
 
@@ -736,6 +737,7 @@ async def listar_itens_mais_observados_na_selva():
 async def destaques():
     por_id = {c["id"]: c for c in await obter_campeoes()}
 
+    versao = await obter_versao()
     dados = carregar_estatisticas()
     if dados:
         # DADOS REAIS: calcula as taxas a partir das contagens do coletor
@@ -749,10 +751,10 @@ async def destaques():
                 linhas.append((id_, win, pick, ban))
         linhas.sort(key=lambda l: l[2], reverse=True)  # mais jogados primeiro
         linhas = linhas[:9]
-        info = {"exemplo": False, "partidas": total, "atualizado": dados.get("atualizado")}
+        info = {"exemplo": False, "partidas": total, "atualizado": dados.get("atualizado"), "versao": versao}
     else:
         linhas = [(i, *v) for i, v in EXEMPLO.items() if i in por_id]
-        info = {"exemplo": True}
+        info = {"exemplo": True, "versao": versao}
 
     campeoes = [
         {**por_id[i], "win": round(w, 1), "pick": round(p, 1), "ban": round(b, 1)}
