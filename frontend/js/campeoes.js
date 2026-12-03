@@ -33,6 +33,7 @@ let campeoes = [];
 const grade = $("#grade-campeoes");
 const busca = $("#busca-campeao");
 const filtroClasse = $("#filtro-classe");
+const filtroComDados = $("#filtro-com-dados");
 const ordenar = $("#ordenar-campeoes");
 
 function desenharDestaques() {
@@ -80,13 +81,15 @@ function desenharCampeoes() {
   const termo = semAcentos(busca.value.trim());
   const classe = filtroClasse.value;
   const ordem = ordenar.value;
+  const soComDados = filtroComDados.checked;
 
   const filtrados = campeoes
     .filter((campeao) => {
       const combinaNome = !termo
         || semAcentos(`${campeao.nome} ${campeao.id}`).includes(termo);
       const combinaClasse = !classe || campeao.classes.includes(classe);
-      return combinaNome && combinaClasse;
+      const temDados = !soComDados || (campeao.jogos >= 30 && campeao.win != null);
+      return combinaNome && combinaClasse && temDados;
     })
     .sort((a, b) => {
       if (ordem === "nome") return a.nome.localeCompare(b.nome, "pt-BR");
@@ -164,9 +167,12 @@ async function carregarCampeoes() {
     const atualizado = destaques.atualizado
       ? new Date(destaques.atualizado).toLocaleString("pt-BR")
       : "sem horário de atualização";
+    const patch = destaques.versao
+      ? ` · Patch ${destaques.versao.split(".").slice(0, 2).join(".")}`
+      : "";
     $("#fonte-campeoes").textContent = destaques.exemplo
-      ? `${campeoes.length} campeões. Estatísticas de exemplo até a coleta real.`
-      : `${destaques.partidas.toLocaleString("pt-BR")} partidas analisadas · ${comWinRate} campeões com 30+ jogos · atualizado em ${atualizado}.`;
+      ? `${campeoes.length} campeões. Estatísticas de exemplo até a coleta real.${patch}`
+      : `${destaques.partidas.toLocaleString("pt-BR")} partidas analisadas · ${comWinRate} campeões com 30+ jogos · atualizado em ${atualizado}${patch}.`;
     desenharDestaques();
     desenharCampeoes();
   } catch (erro) {
@@ -182,5 +188,6 @@ async function carregarCampeoes() {
 
 busca.addEventListener("input", desenharCampeoes);
 filtroClasse.addEventListener("change", desenharCampeoes);
+filtroComDados.addEventListener("change", desenharCampeoes);
 ordenar.addEventListener("change", desenharCampeoes);
 carregarCampeoes();

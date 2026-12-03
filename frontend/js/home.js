@@ -228,6 +228,7 @@ async function carregarDestaques() {
     $("#fonte").textContent = dados.exemplo
       ? "Números de exemplo. Os reais aparecem quando o coletor de partidas estiver rodando."
       : `Baseado em ${dados.partidas.toLocaleString("pt-BR")} partidas ranqueadas` +
+        (dados.versao ? ` · Patch ${dados.versao.split(".").slice(0, 2).join(".")}` : "") +
         (dados.atualizado ? `, atualizado em ${new Date(dados.atualizado).toLocaleDateString("pt-BR")}.` : ".");
 
     desenharCards();
