@@ -9,13 +9,17 @@ const CLASSES = {
   Tank: "Tanque",
 };
 
+// Coordenadas em % da imagem quadrada do mapa (map11.png, Data Dragon).
+// Medidas nas clareiras da selva: Red [30, 70] fica no sudoeste, Blue [30, 36]
+// e Gromp [31, 22] no noroeste — as antigas [39, 41] e [38, 29] estavam
+// deslocadas para o leste, por isso os marcadores 5 e 6 caíam fora do acampamento.
 const POSICOES_ACAMPAMENTOS = {
-  Red: [34, 69],
-  Krugs: [44, 77],
-  Raptores: [53, 67],
-  Lobos: [50, 51],
-  Blue: [39, 41],
-  Gromp: [38, 29],
+  Red: [30, 70],
+  Krugs: [40, 79],
+  Raptores: [54, 64],
+  Lobos: [48, 50],
+  Blue: [30, 36],
+  Gromp: [31, 22],
 };
 
 const escapar = (valor) => String(valor ?? "").replace(/[&<>"']/g, (caractere) => ({
