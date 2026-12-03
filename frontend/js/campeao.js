@@ -99,6 +99,21 @@ async function carregar(){
     $("#tier").textContent =
       tier(c.win);
 
+    // Resumo em 30 segundos: o essencial sem rolar a pagina
+    const rotaResumo = (c.clear || [])
+      .map((camp) => nomeAcampamento(camp.nome)).join(" → ");
+    const buildTopo = (c.builds?.[0]?.itens || c.build || [])
+      .map((item) => item.nome).join(", ");
+    const runaTopo = c.paginas_runas?.[0]?.runas?.[0]?.nome;
+    const partesResumo = [];
+    if (c.win != null) partesResumo.push(`${pct(c.win)} de vitória em ${c.jogos} partidas`);
+    if (rotaResumo) partesResumo.push(`clear ${rotaResumo}`);
+    if (buildTopo) partesResumo.push(`build mais frequente: ${buildTopo}`);
+    if (runaTopo) partesResumo.push(`runa principal: ${runaTopo}`);
+    $("#resumo-30s").innerHTML = partesResumo.length
+      ? `<strong>Em 30 segundos:</strong> ${partesResumo.join(" · ")}.${c.jogos < 30 ? " Amostra ainda pequena — use como referência." : ""}`
+      : `<strong>Em 30 segundos:</strong> ainda sem partidas suficientes para resumir este campeão.`;
+
     const patchs = c.itens_10_min || [];
     $("#clear-build").innerHTML = patchs.length
       ? `
