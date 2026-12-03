@@ -133,6 +133,76 @@ def mapa_campeoes():
 # ----------------------------------------------------------------------
 # ARQUIVOS (ler e salvar o que já foi coletado)
 # ----------------------------------------------------------------------
+def _somar_valores(base, semente):
+    """Soma dois blocos de estatisticas, sem contar nada duas vezes no agregado.
+
+    Como tudo aqui e contagem (jogos, vitorias, builds, runas, celulas do mapa),
+    somar e o jeito certo de juntar dois conjuntos de partidas. Dicionarios
+    somam chave a chave; listas (situacoes, itens) fazem uniao; textos
+    (ex.: "atualizado") ficam com o mais recente.
+    """
+    if isinstance(base, dict) and isinstance(semente, dict):
+        resultado = dict(base)
+        for chave, valor in semente.items():
+            resultado[chave] = (
+                _somar_valores(resultado[chave], valor) if chave in resultado else valor
+            )
+        return resultado
+    if (
+        isinstance(base, (int, float))
+        and isinstance(semente, (int, float))
+        and not isinstance(base, bool)
+        and not isinstance(semente, bool)
+    ):
+        return base + semente
+    if isinstance(base, list) and isinstance(semente, list):
+        return sorted(set(base) | set(semente))
+    if isinstance(base, str) and isinstance(semente, str):
+        return max(base, semente)
+    return semente
+
+
+def _ler_lista(caminho):
+    return set(caminho.read_text(encoding="utf-8").split()) if caminho.exists() else set()
+
+
+def _mesclar_semente(stats, vistas, timelines, recomendacoes, habilidades, situacoes):
+    """Se a semente do repo tiver mais partidas que os dados atuais, soma os dois.
+
+    Acontece quando o Volume ja tem dados novos (coletados depois do deploy) e
+    a semente traz os dados antigos do repositorio: nenhum dos dois pode ser
+    descartado. A sobreposicao (mesma partida nos dois) e descontada do total
+    e as listas de partidas vistas sao unidas, entao nada e contado duas vezes.
+    So roda uma vez: depois da soma, os dados atuais passam a ter mais partidas
+    que a semente e a condicao nao se repete.
+    """
+    semente_stats = PASTA_SEMENTE / "estatisticas.json"
+    if not semente_stats.exists():
+        return stats, vistas, timelines, recomendacoes, habilidades, situacoes
+    dados_semente = json.loads(semente_stats.read_text(encoding="utf-8"))
+    if dados_semente.get("partidas", 0) <= stats.get("partidas", 0):
+        return stats, vistas, timelines, recomendacoes, habilidades, situacoes
+    vistas_semente = _ler_lista(PASTA_SEMENTE / "partidas_vistas.txt")
+    sobreposicao = len(vistas & vistas_semente)
+    total_base = stats.get("partidas", 0)
+    stats = _somar_valores(stats, dados_semente)
+    stats["partidas"] = total_base + dados_semente.get("partidas", 0) - sobreposicao
+    stats["atualizado"] = max(
+        stats.get("atualizado") or "", dados_semente.get("atualizado") or ""
+    )
+    vistas |= vistas_semente
+    timelines |= _ler_lista(PASTA_SEMENTE / "timelines_vistas.txt")
+    recomendacoes |= _ler_lista(PASTA_SEMENTE / "recomendacoes_vistas.txt")
+    habilidades |= _ler_lista(PASTA_SEMENTE / "habilidades_vistas.txt")
+    situacoes |= _ler_lista(PASTA_SEMENTE / "situacoes_vistas.txt")
+    print(
+        f"[coleta] Semente mesclada: +{dados_semente.get('partidas', 0) - sobreposicao} partidas "
+        f"(sobreposicao: {sobreposicao}) — total {stats['partidas']}",
+        flush=True,
+    )
+    return stats, vistas, timelines, recomendacoes, habilidades, situacoes
+
+
 def carregar():
     _garantir_dados()
     if ARQ_STATS.exists():
@@ -152,6 +222,9 @@ def carregar():
     situacoes = set(stats.get("situacoes_vistas", []))
     if ARQ_SITUACOES.exists():
         situacoes.update(ARQ_SITUACOES.read_text(encoding="utf-8").split())
+    stats, vistas, timelines, recomendacoes, habilidades, situacoes = _mesclar_semente(
+        stats, vistas, timelines, recomendacoes, habilidades, situacoes
+    )
     return stats, vistas, timelines, recomendacoes, habilidades, situacoes
 
 
