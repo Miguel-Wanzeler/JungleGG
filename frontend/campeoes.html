@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=2">
-  <link rel="stylesheet" href="css/listas.css?v=2">
+  <link rel="stylesheet" href="css/listas.css?v=3">
 </head>
 <body>
   <a class="pular" href="#lista-campeoes">Ir para os campeões</a>
@@ -51,6 +51,10 @@
             <option value="Tank">Tanque</option>
             <option value="Support">Suporte</option>
           </select>
+        </label>
+        <label class="controle-check">
+          <input type="checkbox" id="filtro-com-dados">
+          <span>Só com dados (30+ partidas)</span>
         </label>
         <label class="controle-select">
           <span>Ordenar por</span>
@@ -129,6 +133,6 @@
     </p>
   </footer>
 
-  <script defer src="js/campeoes.js"></script>
+  <script defer src="js/campeoes.js?v=2"></script>
 </body>
 </html>
