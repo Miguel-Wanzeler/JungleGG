@@ -7,7 +7,7 @@ import sys
 from contextlib import asynccontextmanager
 from datetime import datetime
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import JSONResponse, PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse, Response
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 import json
@@ -767,6 +767,43 @@ async def destaques():
 @app.get("/api/itens/buscar")
 async def procurar_itens(nome: str = "", max_ouro: int | None = None):
     return await buscar_itens(nome, max_ouro)
+
+
+# Sitemap gerado a partir dos dados: so entram as 4 paginas principais e os
+# campeoes com 30+ partidas (MIN_JOGOS). O <lastmod> e a data de atualizacao
+# dos dados, entao o sitemap se mantem atualizado sozinho quando o coletor
+# roda — sem precisar editar o arquivo na mao. Fica antes do StaticFiles
+# (que esta no fim do arquivo), entao esta rota tem prioridade.
+@app.get("/sitemap.xml")
+async def sitemap(request: Request):
+    dados = carregar_estatisticas()
+    base = str(request.base_url).rstrip("/")
+    atualizado = dados.get("atualizado", "")
+    lastmod = atualizado[:10] if atualizado else ""
+    paginas = ["", "campeoes.html", "rotas.html", "sobre.html"]
+    linhas = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for pagina in paginas:
+        linhas.append("  <url>")
+        linhas.append(f"    <loc>{base}/{pagina}</loc>")
+        if lastmod:
+            linhas.append(f"    <lastmod>{lastmod}</lastmod>")
+        linhas.append("  </url>")
+    for id_campeao, stats in sorted(dados.get("campeoes", {}).items()):
+        if stats.get("jogos", 0) < MIN_JOGOS:
+            continue
+        linhas.append("  <url>")
+        linhas.append(f"    <loc>{base}/campeao.html?id={id_campeao}</loc>")
+        if lastmod:
+            linhas.append(f"    <lastmod>{lastmod}</lastmod>")
+        linhas.append("  </url>")
+    linhas.append("</urlset>")
+    return Response(
+        content="\n".join(linhas),
+        media_type="application/xml; charset=utf-8",
+    )
 
 
 @app.get("/riot.txt", response_class=PlainTextResponse)
