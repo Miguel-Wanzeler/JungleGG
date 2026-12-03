@@ -184,6 +184,11 @@ def ping():
 
 @app.get("/api/coleta/status")
 def status_coleta():
+    # Visibilidade dos dados no disco (Volume no Railway): quantas partidas
+    # estao guardadas, tamanho do arquivo e espaco livre no volume. Permite
+    # acompanhar a saude da coleta sem abrir o painel do Railway.
+    dados = carregar_estatisticas()
+    disco = shutil.disk_usage(PASTA_DADOS)
     return {
         "automatico": COLETOR_STATUS["automatico"],
         "em_execucao": COLETOR_STATUS["em_execucao"],
@@ -195,6 +200,14 @@ def status_coleta():
             )
             else "Falha na última atualização automática"
         ),
+        "dados": {
+            "partidas": dados.get("partidas", 0),
+            "atualizado": dados.get("atualizado"),
+            "arquivo_bytes": ARQUIVO_STATS.stat().st_size if ARQUIVO_STATS.exists() else 0,
+            "pasta": str(PASTA_DADOS),
+            "disco_total_mb": round(disco.total / 1024 / 1024, 1),
+            "disco_livre_mb": round(disco.free / 1024 / 1024, 1),
+        },
     }
 
 
