@@ -46,9 +46,11 @@ Para persistir, no painel do Railway, no serviço do JungleGG:
 1. **Settings → Volumes → Add Volume**, com **Mount Path** `/app/backend/data`.
 2. **Variables → Add**: `DADOS_DIR` = `/app/backend/data` (mantenha `RIOT_API_KEY`).
 3. Redeploy. Na primeira subida com o volume vazio, o servidor copia a semente
-   do repositório (`backend/data/estatisticas.json`, 1.392 partidas) para o volume
-   e o coletor continua somando a partir dela — os dados passam a sobreviver
-   aos deploys seguintes.
+   do repositório (`backend/data_seed/estatisticas.json`, 1.392 partidas) para o
+   volume e o coletor continua somando a partir dela — os dados passam a
+   sobreviver aos deploys seguintes. A semente fica em `data_seed/` (e não em
+   `data/`) porque o volume montado em `backend/data` esconde os arquivos da
+   imagem naquele caminho.
 
 Sem o volume, `DADOS_DIR` não deve ser configurado: o padrão continua sendo
 `backend/data`, que funciona localmente e no repositório.
