@@ -835,7 +835,9 @@ app.mount("/", StaticFiles(directory=PASTA_FRONTEND, html=True), name="frontend"
 PASTA_DADOS = Path(os.environ.get("DADOS_DIR") or Path(__file__).resolve().parent / "data")
 ARQUIVO_STATS = PASTA_DADOS / "estatisticas.json"
 # Copia de seguranca que vem no repo (backend/data/estatisticas.json).
-PASTA_SEMENTE = Path(__file__).resolve().parent / "data"
+# A semente fica em data_seed (nunca sob o ponto de montagem do Volume,
+# que esconde os arquivos da imagem naquele caminho).
+PASTA_SEMENTE = Path(__file__).resolve().parent / "data_seed"
 ARQUIVOS_VISTOS = ["partidas_vistas.txt", "timelines_vistas.txt", "recomendacoes_vistas.txt", "habilidades_vistas.txt", "situacoes_vistas.txt"]
 
 def _garantir_dados():

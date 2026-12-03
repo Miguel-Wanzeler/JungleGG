@@ -57,7 +57,9 @@ MAX_SITUACOES_RETROATIVAS = 20  # cria dados por lado e matchup em lotes
 # o Volume (ex.: /app/backend/data) para os dados sobreviverem aos redeploys.
 # Se a pasta estiver vazia, a semente do repo e copiada (ver _garantir_dados).
 PASTA_DADOS = Path(os.environ.get("DADOS_DIR") or Path(__file__).resolve().parent / "data")
-PASTA_SEMENTE = Path(__file__).resolve().parent / "data"
+# A semente fica em data_seed (nunca sob o ponto de montagem do Volume,
+# que esconde os arquivos da imagem naquele caminho).
+PASTA_SEMENTE = Path(__file__).resolve().parent / "data_seed"
 ARQUIVOS_VISTOS = ["partidas_vistas.txt", "timelines_vistas.txt", "recomendacoes_vistas.txt", "habilidades_vistas.txt", "situacoes_vistas.txt"]
 
 def _garantir_dados():
