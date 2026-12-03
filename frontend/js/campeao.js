@@ -122,6 +122,7 @@ async function carregar(){
             <div class="build-variacao__titulo">
               <strong>${indice === 0 ? "Mais frequente" : `Alternativa ${indice}`}</strong>
               <small>${build.jogos} ${build.jogos === 1 ? "partida" : "partidas"}</small>
+              ${build.jogos < 10 ? '<span class="amostra-baixa">amostra baixa</span>' : ""}
             </div>
             <div class="build-grid">
               ${build.itens.map(item => `

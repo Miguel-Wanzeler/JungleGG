@@ -226,6 +226,23 @@ async def listar_campeoes():
     return resultado
 
 
+# Itens que nao sao build final: bugigangas/wards e componentes.
+# Um item final nao vira outro item ("vira" vazio) e nao e baratissimo.
+ITENS_NAO_FINAIS = {"2055", "3340", "3363", "3364", "3330", "2003"}
+
+def _eh_item_final(item):
+    return (
+        item["no_mapa"]
+        and item["comprando"]
+        and not item.get("vira")
+        and str(item["id"]) not in ITENS_NAO_FINAIS
+        and item.get("custo_total", 0) >= 300
+    )
+
+# Uma build so vale como "mais frequente" com pelo menos 3 partidas
+# com aquele inventario exato. Abaixo disso, nao entra na lista.
+MIN_JOGOS_BUILD = 3
+
 # {nome} é um parâmetro de caminho: /api/campeao/wukong ou /api/campeao/MonkeyKing
 @app.get("/api/campeao/{nome}")
 async def detalhar_campeao(nome: str):
@@ -365,11 +382,10 @@ async def detalhar_campeao(nome: str):
         stats_campeao.get("builds", {}).items(),
         key=lambda item: (-item[1], item[0]),
     )[:3]:
+        if quantidade < MIN_JOGOS_BUILD:
+            continue
         itens = await obter_itens_por_ids(chave.split(","))
-        itens = [
-            item for item in itens
-            if item["no_mapa"] and item["comprando"]
-        ]
+        itens = [item for item in itens if _eh_item_final(item)]
         if len(itens) >= 3:
             builds.append({"itens": itens, "jogos": quantidade})
     build = builds[0]["itens"] if builds else []
@@ -490,11 +506,10 @@ async def detalhar_campeao(nome: str):
             fonte.get("builds", {}).items(),
             key=lambda item: (-item[1], item[0]),
         )[:2]:
+            if quantidade < MIN_JOGOS_BUILD:
+                continue
             itens = await obter_itens_por_ids(chave.split(","))
-            itens = [
-                item for item in itens
-                if item["no_mapa"] and item["comprando"]
-            ]
+            itens = [item for item in itens if _eh_item_final(item)]
             if len(itens) >= 3:
                 builds_situacionais.append({"itens": itens, "jogos": quantidade})
 

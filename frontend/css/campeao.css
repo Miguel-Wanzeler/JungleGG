@@ -300,6 +300,7 @@
 .matchup small{margin-top:2px;color:var(--suave);font-size:12px;}
 .matchup__conteudo{flex:1;}
 .matchup__conteudo small span{white-space:nowrap;}
+.amostra-baixa{display:inline-block;padding:3px 7px;border:1px solid rgba(251,191,36,.45);border-radius:999px;background:rgba(251,191,36,.12);color:#fcd34d;font-size:10px;font-weight:700;text-transform:uppercase;}
 .matchup__amostra{display:inline-block;margin-top:6px;padding:3px 7px;border:1px solid var(--borda);border-radius:999px;color:var(--suave);font-size:10px;font-weight:700;text-transform:uppercase;}
 .matchup-card--bom{border-top:3px solid var(--verde);}
 .matchup-card--ruim{border-top:3px solid var(--vermelho);}
