@@ -55,6 +55,13 @@ Para persistir, no painel do Railway, no serviço do JungleGG:
 Sem o volume, `DADOS_DIR` não deve ser configurado: o padrão continua sendo
 `backend/data`, que funciona localmente e no repositório.
 
+Se o volume já tiver dados novos e a semente do repositório tiver mais
+partidas, o coletor soma os dois na próxima rodada (`_mesclar_semente()` em
+`backend/coletor.py`): todas as contagens são somadas e as listas de partidas
+já vistas são unidas, então nenhuma partida é contada duas vezes. Depois da
+soma, os dados atuais passam a ter mais partidas que a semente e a mescla não
+se repete.
+
 ## Principais recursos
 
 ### Campeões em destaque
