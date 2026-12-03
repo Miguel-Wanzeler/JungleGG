@@ -30,6 +30,25 @@ COLETOR_STATUS = {
     "ultima_erro": None,
 }
 COLETOR_LOCK = asyncio.Lock()
+
+# Cache do estatisticas.json em memoria: antes, cada chamada a /api/campeao,
+# /api/campeoes, /api/destaques, /api/itens/selva e /api/campeao/{id}/mapa lia
+# o arquivo do disco e fazia json.loads de novo (o arquivo tem 1,3 MB).
+# As Rotas Populares fazem 5 chamadas /api/campeao em paralelo, por isso
+# demoravam ~8s. Agora o arquivo so e relido quando a data de modificacao
+# dele muda — ou seja, quando o coletor grava dados novos.
+_CACHE_STATS = {"mtime": None, "dados": {}}
+
+def carregar_estatisticas():
+    if not ARQUIVO_STATS.exists():
+        return {}
+    mtime = ARQUIVO_STATS.stat().st_mtime
+    if _CACHE_STATS["mtime"] != mtime:
+        _CACHE_STATS["dados"] = json.loads(
+            ARQUIVO_STATS.read_text(encoding="utf-8")
+        )
+        _CACHE_STATS["mtime"] = mtime
+    return _CACHE_STATS["dados"]
 PASTA_BACKEND_AUTOMATICO = Path(__file__).resolve().parent
 
 
@@ -180,11 +199,7 @@ def status_coleta():
 @app.get("/api/campeoes")
 async def listar_campeoes():
     campeoes = await obter_campeoes()
-    dados = (
-        json.loads(ARQUIVO_STATS.read_text(encoding="utf-8"))
-        if ARQUIVO_STATS.exists()
-        else {}
-    )
+    dados = carregar_estatisticas()
     total = max(dados.get("partidas", 0), 1)
     estatisticas = dados.get("campeoes", {})
     resultado = []
@@ -268,13 +283,8 @@ async def detalhar_campeao(nome: str):
     fonte_matchups = "dados"
     stats_campeao = {}
 
-    if ARQUIVO_STATS.exists():
-
-        dados = json.loads(
-            ARQUIVO_STATS.read_text(
-                encoding="utf-8"
-            )
-        )
+    dados = carregar_estatisticas()
+    if dados:
 
         total = max(
             dados["partidas"],
@@ -634,10 +644,8 @@ async def obter_mapa_calor(nome: str):
     if id_campeao is None:
         raise HTTPException(status_code=404, detail="Campeão não encontrado")
 
-    estatisticas = {}
-    if ARQUIVO_STATS.exists():
-        dados = json.loads(ARQUIVO_STATS.read_text(encoding="utf-8"))
-        estatisticas = dados.get("campeoes", {}).get(id_campeao, {})
+    dados = carregar_estatisticas()
+    estatisticas = dados.get("campeoes", {}).get(id_campeao, {})
     mapa = estatisticas.get("mapa_calor", {})
 
     def pontos(contagens):
@@ -678,11 +686,7 @@ async def listar_itens(ids: str = Query(..., description="ids separados por vír
 
 @app.get("/api/itens/selva")
 async def listar_itens_mais_observados_na_selva():
-    dados = (
-        json.loads(ARQUIVO_STATS.read_text(encoding="utf-8"))
-        if ARQUIVO_STATS.exists()
-        else {}
-    )
+    dados = carregar_estatisticas()
     contagens = {}
     amostra_inventarios = 0
     for estatistica in dados.get("campeoes", {}).values():
@@ -732,9 +736,9 @@ async def listar_itens_mais_observados_na_selva():
 async def destaques():
     por_id = {c["id"]: c for c in await obter_campeoes()}
 
-    if ARQUIVO_STATS.exists():
+    dados = carregar_estatisticas()
+    if dados:
         # DADOS REAIS: calcula as taxas a partir das contagens do coletor
-        dados = json.loads(ARQUIVO_STATS.read_text(encoding="utf-8"))
         total = max(dados["partidas"], 1)
         linhas = []
         for id_, s in dados["campeoes"].items():
