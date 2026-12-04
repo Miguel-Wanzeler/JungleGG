@@ -8,7 +8,7 @@ import sys
 from contextlib import asynccontextmanager
 from datetime import datetime
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import JSONResponse, PlainTextResponse, Response
+from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
 import json
@@ -799,7 +799,7 @@ async def sitemap(request: Request):
     base = str(request.base_url).rstrip("/")
     atualizado = dados.get("atualizado", "")
     lastmod = atualizado[:10] if atualizado else ""
-    paginas = ["", "campeoes.html", "rotas.html", "sobre.html"]
+    paginas = ["", "campeoes.html", "rotas.html", "sobre.html", "privacidade.html", "termos.html", "contato.html"]
     linhas = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -837,6 +837,24 @@ async def verificar_produto_riot():
 # Serve a pasta "frontend" como site. Precisa ficar POR ÚLTIMO:
 # o FastAPI testa as rotas na ordem, então /api/... é atendido antes e
 # todo o resto cai aqui. html=True abre o index.html em "/".
+# Atalhos em ingles que robos e visitantes costumam pedir (/privacy, /terms,
+# /contact); apontam para as paginas em portugues e acabam com os 404.
+ATALHOS_LEGAIS = {
+    "/privacy": "/privacidade.html",
+    "/privacy-policy": "/privacidade.html",
+    "/terms": "/termos.html",
+    "/contact": "/contato.html",
+}
+
+
+@app.get("/privacy")
+@app.get("/privacy-policy")
+@app.get("/terms")
+@app.get("/contact")
+async def atalho_legal(request: Request):
+    return RedirectResponse(url=ATALHOS_LEGAIS[request.url.path], status_code=301)
+
+
 PASTA_FRONTEND = Path(__file__).resolve().parent.parent / "frontend"
 app.mount("/", StaticFiles(directory=PASTA_FRONTEND, html=True), name="frontend")
 
