@@ -24,6 +24,21 @@ function tier(win){
   return "C";
 }
 
+// O backend devolve o selo de confiança do confronto em pt-BR
+// ("Amostra forte" / "Amostra moderada" / "Amostra baixa"); traduz
+// aqui pra não vazar português na página em inglês. Se vier um valor
+// desconhecido, sai como veio.
+const CONFIANCA = {
+  "Amostra forte": "cj.confiancaForte",
+  "Amostra moderada": "cj.confiancaModerada",
+  "Amostra baixa": "cj.confiancaBaixa",
+};
+
+function seloConfianca(matchup){
+  const chave = CONFIANCA[matchup.confianca];
+  return chave ? I18N.t(chave) : matchup.confianca;
+}
+
 async function carregar(){
 
   try{
@@ -438,7 +453,7 @@ async function carregar(){
                   ${pct(matchup.win)} ${I18N.t("cj.emPartidas", { n: matchup.jogos })}
                   <span title="Parcela dos confrontos registrados deste campeão">· ${numero(matchup.presenca)}${I18N.t("cj.dosConfrontos")}</span>
                 </small>
-                <span class="matchup__amostra">${matchup.confianca}</span>
+                <span class="matchup__amostra">${seloConfianca(matchup)}</span>
               </div>
             </div>`
           ).join("")
