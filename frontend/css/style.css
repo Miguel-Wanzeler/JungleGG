@@ -196,6 +196,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .rodape__coluna a:hover { color: var(--texto); }
 .rodape__legal { max-width: var(--max); margin: 0 auto; padding: 16px 48px; border-top: 1px solid var(--borda); font-size: 12px; color: var(--suave); }
 
+/* ---------- APOIE ---------- */
+.rodape__apoie-texto { font-size: 14px; color: var(--suave); max-width: 240px; margin-bottom: 12px; }
+.botao-apoie { display: inline-block; padding: 8px 14px; border: 1px solid var(--azul); border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--texto); }
+.botao-apoie:hover { background: var(--azul); }
+
 /* ---------- RESPONSIVO ---------- */
 @media (max-width: 960px) {
   .hero { grid-template-columns: 1fr; padding-top: 48px; }
