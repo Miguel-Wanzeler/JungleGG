@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JungleGG | Sobre</title>
-  <meta name="description" content="Conheça o JungleGG, suas fontes de dados e a forma como as estatísticas da rota da selva são apresentadas.">
+  <title data-i18n="title.sobre">JungleGG | Sobre</title>
+  <meta name="description" content="Conheça o JungleGG, suas fontes de dados e a forma como as estatísticas da rota da selva são apresentadas." data-i18n-content="sb.meta">
   <link rel="icon" href="assets/logo.svg?v=2" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=3">
   <link rel="stylesheet" href="css/listas.css?v=7">
+  <link rel="stylesheet" href="css/idioma.css?v=1">
 </head>
 <body>
-  <a class="pular" href="#conteudo-sobre">Ir para o conteúdo</a>
+  <a class="pular" href="#conteudo-sobre" data-i18n="skip.conteudo">Ir para o conteúdo</a>
 
   <header class="navbar">
     <div class="navbar__interno">
@@ -21,20 +22,24 @@
         <img src="assets/logo.svg?v=2" alt="" width="36" height="36">
         <span>JungleGG</span>
       </a>
-      <nav class="navbar__links" aria-label="Principal">
-        <a href="index.html">Início</a>
-        <a href="rotas.html">Rotas</a>
-        <a href="campeoes.html">Campeões</a>
-        <a href="sobre.html" aria-current="page">Sobre</a>
+      <nav class="navbar__links" aria-label="Principal" data-i18n-aria-label="nav.principal">
+        <a href="index.html" data-i18n="nav.inicio">Início</a>
+        <a href="rotas.html" data-i18n="nav.rotas">Rotas</a>
+        <a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a>
+        <a href="sobre.html" aria-current="page" data-i18n="nav.sobre">Sobre</a>
       </nav>
+      <div class="idioma" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
     </div>
   </header>
 
   <main id="conteudo-sobre">
     <section class="sobre-hero">
-      <span class="etiqueta">Conheça o projeto</span>
-      <h1>Dados claros para melhorar sua partida na selva</h1>
-      <p>
+      <span class="etiqueta" data-i18n="sb.etiqueta">Conheça o projeto</span>
+      <h1 data-i18n="sb.titulo">Dados claros para melhorar sua partida na selva</h1>
+      <p data-i18n="sb.subtitulo">
         O JungleGG reúne estatísticas de partidas ranqueadas de alto elo para ajudar
         jogadores a comparar campeões, builds, runas, rotas e situações de confronto.
       </p>
@@ -42,9 +47,9 @@
 
     <section class="sobre-conteudo" aria-label="Sobre o JungleGG">
       <article class="sobre-bloco sobre-bloco--principal">
-        <span class="etiqueta">O projeto</span>
-        <h2>Uma referência feita para a rota da selva</h2>
-        <p>
+        <span class="etiqueta" data-i18n="sb.projeto">O projeto</span>
+        <h2 data-i18n="sb.refTitulo">Uma referência feita para a rota da selva</h2>
+        <p data-i18n="sb.refDesc">
           O objetivo é transformar dados brutos em informações fáceis de consultar.
           As estatísticas mostram tendências observadas em partidas reais, não regras
           absolutas nem uma promessa de vitória.
@@ -54,8 +59,8 @@
       <div class="sobre-grid">
         <article class="sobre-card">
           <span class="sobre-card__numero">01</span>
-          <h2>Dados das partidas</h2>
-          <p>
+          <h2 data-i18n="sb.card1Titulo">Dados das partidas</h2>
+          <p data-i18n="sb.card1Desc">
             Win rate, escolha, banimento, builds, runas, confrontos e mapas são
             calculados a partir das partidas coletadas da API oficial da Riot Games.
           </p>
@@ -63,8 +68,8 @@
 
         <article class="sobre-card">
           <span class="sobre-card__numero">02</span>
-          <h2>Amostras responsáveis</h2>
-          <p>
+          <h2 data-i18n="sb.card2Titulo">Amostras responsáveis</h2>
+          <p data-i18n="sb.card2Desc">
             Taxas de vitória aparecem apenas com amostra suficiente. Quando os dados
             são baixos ou inexistentes, o projeto deixa isso explícito em vez de fingir precisão.
           </p>
@@ -72,8 +77,8 @@
 
         <article class="sobre-card">
           <span class="sobre-card__numero">03</span>
-          <h2>Atualização automática</h2>
-          <p>
+          <h2 data-i18n="sb.card3Titulo">Atualização automática</h2>
+          <p data-i18n="sb.card3Desc">
             Um coletor atualiza periodicamente o arquivo de estatísticas. Informações
             antigas continuam disponíveis caso o serviço da Riot fique temporariamente indisponível.
           </p>
@@ -82,9 +87,9 @@
 
       <article class="sobre-bloco sobre-bloco--contato">
         <div>
-          <span class="etiqueta">Contato</span>
-          <h2>Vamos conversar sobre o projeto</h2>
-          <p>
+          <span class="etiqueta" data-i18n="sb.contatoEtiqueta">Contato</span>
+          <h2 data-i18n="sb.contatoTitulo">Vamos conversar sobre o projeto</h2>
+          <p data-i18n="sb.contatoDesc">
             Sugestões, erros nos dados ou oportunidades de colaboração podem ser enviados
             diretamente por e-mail.
           </p>
@@ -106,8 +111,8 @@
       </article>
 
       <article class="sobre-aviso">
-        <h2>Informação independente</h2>
-        <p>
+        <h2 data-i18n="sb.avisoTitulo">Informação independente</h2>
+        <p data-i18n="sb.avisoDesc">
           JungleGG não é aprovado pela Riot Games e não reflete as opiniões da Riot Games
           ou de qualquer pessoa oficialmente envolvida com League of Legends.
           League of Legends e Riot Games são marcas da Riot Games, Inc.
@@ -123,28 +128,28 @@
         <span>JungleGG</span>
       </a>
       <div class="rodape__coluna">
-        <h3>Navegação</h3>
+        <h3 data-i18n="rodape.navegacao">Navegação</h3>
         <ul>
-          <li><a href="index.html">Início</a></li>
-          <li><a href="rotas.html">Rotas</a></li>
-          <li><a href="campeoes.html">Campeões</a></li>
-          <li><a href="sobre.html">Sobre</a></li>
+          <li><a href="index.html" data-i18n="nav.inicio">Início</a></li>
+          <li><a href="rotas.html" data-i18n="nav.rotas">Rotas</a></li>
+          <li><a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a></li>
+          <li><a href="sobre.html" data-i18n="nav.sobre">Sobre</a></li>
         </ul>
       </div>
       <div class="rodape__coluna">
-        <h3>Legal</h3>
+        <h3 data-i18n="rodape.legal">Legal</h3>
         <ul>
-          <li><a href="privacidade.html">Privacidade</a></li>
-          <li><a href="termos.html">Termos de uso</a></li>
-          <li><a href="contato.html">Contato</a></li>
+          <li><a href="privacidade.html" data-i18n="rodape.privacidade">Privacidade</a></li>
+          <li><a href="termos.html" data-i18n="rodape.termos">Termos de uso</a></li>
+          <li><a href="contato.html" data-i18n="rodape.contato">Contato</a></li>
         </ul>
       </div>
       <div class="rodape__coluna">
-        <h3>Contato</h3>
+        <h3 data-i18n="rodape.contato">Contato</h3>
         <ul>
           <li><a href="https://github.com/Miguel-Wanzeler" target="_blank" rel="noopener noreferrer">GitHub</a></li>
           <li><a href="https://www.linkedin.com/in/miguel-wanzeler/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
-          <li><a href="mailto:contatomiguelwanzeler@gmail.com">Contato</a></li>
+          <li><a href="mailto:contatomiguelwanzeler@gmail.com" data-i18n="rodape.contato">Contato</a></li>
         </ul>
       </div>
     </div>
@@ -155,5 +160,6 @@
       Games, Inc. League of Legends © Riot Games, Inc.
     </p>
   </footer>
+<script defer src="js/i18n.js?v=1"></script>
 </body>
 </html>
