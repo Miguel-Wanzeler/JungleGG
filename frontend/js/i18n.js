@@ -66,6 +66,7 @@
       "dir.etiqueta": "Dados de partidas ranqueadas de alto elo",
       "dir.titulo": "Campeões da selva",
       "dir.subtitulo": "Compare popularidade e desempenho e abra o guia completo de cada jungler.",
+      "dir.buscaLabel": "Buscar campeão",
       "dir.buscaPlaceholder": "Buscar campeão...",
       "dir.classe": "Classe",
       "dir.todasClasses": "Todas as classes",
@@ -85,6 +86,7 @@
       "dir.guiaTitulo": "Como ler os dados",
       "dir.guiaP1": "<b>Taxa de vitória</b> mostra a parcela de partidas vencidas. A barra usa escala de 0 a 100%: verde indica 50% ou mais, vermelho indica menos de 50% e cinza é o restante da escala. Só mostramos a taxa quando há pelo menos 30 partidas do campeão; sem essa amostra, aparece “--”.",
       "dir.guiaP2": "<b>Escolha</b> é a frequência com que o campeão aparece nas partidas; <b>banimento</b> é a frequência com que é banido.",
+      "dir.guiaAria": "Como interpretar as estatísticas",
       "dir.destEtiqueta": "Popularidade no alto elo",
       "dir.destTitulo": "Em destaque",
       "dir.verCatalogo": "Ver catálogo completo <span aria-hidden=\"true\">→</span>",
@@ -156,6 +158,12 @@
       "ch.menorFreq": "Menor frequência",
       "ch.maiorFreq": "Maior frequência",
       "ch.mapaAlt": "Mapa de Summoner's Rift",
+      "ch.resumoAria": "Resumo em 30 segundos",
+      "ch.navAria": "Navegação da página do campeão",
+      "ch.camadaAria": "Camada do mapa de calor",
+      "ch.ladoAria": "Seu lado no mapa",
+      "ch.advAria": "Jungler adversário",
+      "ch.mapaLegendaAria": "Legenda de intensidade",
       "ch.kdaDetalhe": "-- eliminacoes / partida",
       "cj.selecione": "Selecione um campeão",
       "cj.selecioneDesc": "Abra um campeão pelo catálogo ou pela busca para ver sua rota, itens e estatísticas.",
@@ -246,6 +254,7 @@
       "rt.subtitulo": "Compare sugestões de caminho e planeje os primeiros minutos da partida.",
       "rt.ladoAzul": "Lado azul",
       "rt.ladoVermelho": "Lado vermelho",
+      "rt.ladoAria": "Perspectiva do mapa",
       "rt.buscaLabel": "Buscar um campeão para ver sua rota",
       "rt.buscaPlaceholder": "Buscar campeão...",
       "rt.carregando": "Carregando campeões...",
@@ -435,6 +444,7 @@
       "dir.etiqueta": "High-elo ranked match data",
       "dir.titulo": "Jungle champions",
       "dir.subtitulo": "Compare popularity and performance, and open each jungler’s full guide.",
+      "dir.buscaLabel": "Search champion",
       "dir.buscaPlaceholder": "Search champion...",
       "dir.classe": "Class",
       "dir.todasClasses": "All classes",
@@ -454,6 +464,7 @@
       "dir.guiaTitulo": "How to read the data",
       "dir.guiaP1": "<b>Win rate</b> shows the share of matches won. The bar uses a 0 to 100% scale: green means 50% or more, red means less than 50%, and gray is the rest of the scale. We only show the win rate with at least 30 matches for the champion; without that sample, you will see “--”.",
       "dir.guiaP2": "<b>Pick</b> is how often the champion shows up in matches; <b>ban</b> is how often they are banned.",
+      "dir.guiaAria": "How to interpret the stats",
       "dir.destEtiqueta": "High-elo popularity",
       "dir.destTitulo": "Featured",
       "dir.verCatalogo": "See full catalog <span aria-hidden=\"true\">→</span>",
@@ -525,6 +536,12 @@
       "ch.menorFreq": "Lower frequency",
       "ch.maiorFreq": "Higher frequency",
       "ch.mapaAlt": "Summoner’s Rift map",
+      "ch.resumoAria": "30-second summary",
+      "ch.navAria": "Champion page navigation",
+      "ch.camadaAria": "Heat map layer",
+      "ch.ladoAria": "Your side on the map",
+      "ch.advAria": "Enemy jungler",
+      "ch.mapaLegendaAria": "Intensity legend",
       "ch.kdaDetalhe": "-- eliminations / match",
       "cj.selecione": "Pick a champion",
       "cj.selecioneDesc": "Open a champion from the catalog or the search to see their route, items and stats.",
@@ -615,6 +632,7 @@
       "rt.subtitulo": "Compare path suggestions and plan the first minutes of the match.",
       "rt.ladoAzul": "Blue side",
       "rt.ladoVermelho": "Red side",
+      "rt.ladoAria": "Map perspective",
       "rt.buscaLabel": "Search a champion to see their route",
       "rt.buscaPlaceholder": "Search champion...",
       "rt.carregando": "Loading champions...",
@@ -822,6 +840,9 @@
     });
     document.querySelectorAll("[data-i18n-title]").forEach(function (el) {
       el.setAttribute("title", t(el.getAttribute("data-i18n-title")));
+    });
+    document.querySelectorAll("[data-i18n-alt]").forEach(function (el) {
+      el.setAttribute("alt", t(el.getAttribute("data-i18n-alt")));
     });
     document.querySelectorAll(".idioma button").forEach(function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === lang));
