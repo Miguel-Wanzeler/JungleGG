@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JungleGG | Estatísticas para junglers</title>
+  <title data-i18n="title.home">JungleGG | Estatísticas para junglers</title>
   <link rel="icon" href="assets/logo.svg?v=2" type="image/svg+xml">
 
   <!-- Fontes: Bricolage Grotesque (títulos e números) e Instrument Sans (textos) -->
@@ -11,10 +11,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/idioma.css?v=1">
 </head>
 <body>
   <!-- Atalho pra quem navega só com o teclado pular o menu -->
-  <a class="pular" href="#destaques">Ir para os campeões</a>
+  <a class="pular" href="#destaques" data-i18n="skip.campeoes">Ir para os campeões</a>
 
   <header class="navbar">
     <div class="navbar__interno">
@@ -22,12 +23,16 @@
         <img src="assets/logo.svg?v=2" alt="" width="36" height="36">
         <span>JungleGG</span>
       </a>
-      <nav class="navbar__links" aria-label="Principal">
-        <a href="index.html" aria-current="page">Início</a>
-        <a href="rotas.html">Rotas</a>
-        <a href="campeoes.html">Campeões</a>
-        <a href="sobre.html">Sobre</a>
+      <nav class="navbar__links" aria-label="Principal" data-i18n-aria-label="nav.principal">
+        <a href="index.html" aria-current="page" data-i18n="nav.inicio">Início</a>
+        <a href="rotas.html" data-i18n="nav.rotas">Rotas</a>
+        <a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a>
+        <a href="sobre.html" data-i18n="nav.sobre">Sobre</a>
       </nav>
+      <div class="idioma" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
     </div>
   </header>
 
@@ -35,17 +40,17 @@
     <!-- HERO: texto + busca à esquerda, arte do campeão mais jogado à direita -->
     <section class="hero">
       <div class="hero__texto">
-        <h1>Tudo sobre o seu jungler</h1>
-        <p>Rota de clear, build e winrate de cada campeão da selva.</p>
+        <h1 data-i18n="home.titulo">Tudo sobre o seu jungler</h1>
+        <p data-i18n="home.subtitulo">Rota de clear, build e winrate de cada campeão da selva.</p>
 
         <!-- Busca: campo + lista de sugestões navegável por teclado -->
         <div class="busca">
-          <label class="sr" for="campo-busca">Buscar campeão</label>
+          <label class="sr" for="campo-busca" data-i18n="home.buscaLabel">Buscar campeão</label>
           <input id="campo-busca" type="text" role="combobox" autocomplete="off"
                  aria-expanded="false" aria-controls="resultados" aria-autocomplete="list"
-                 placeholder="Buscar campeão...">
+                 placeholder="Buscar campeão..." data-i18n-placeholder="home.buscaPlaceholder">
           <kbd aria-hidden="true">/</kbd>
-          <ul id="resultados" role="listbox" aria-label="Campeões encontrados" hidden></ul>
+          <ul id="resultados" role="listbox" aria-label="Campeões encontrados" data-i18n-aria-label="home.buscaResultados" hidden></ul>
         </div>
       </div>
 
@@ -58,16 +63,16 @@
 
     <section class="secao" id="destaques">
       <div class="secao__topo">
-        <h2>Campeões em alta</h2>
-        <div class="abas" role="group" aria-label="Ordenar por">
-          <button type="button" data-ordem="pick" aria-pressed="true">Mais jogados</button>
-          <button type="button" data-ordem="win" aria-pressed="false">Maior winrate</button>
-          <button type="button" data-ordem="ban" aria-pressed="false">Mais banidos</button>
+        <h2 data-i18n="home.destaques">Campeões em alta</h2>
+        <div class="abas" role="group" aria-label="Ordenar por" data-i18n-aria-label="dir.ordenar">
+          <button type="button" data-ordem="pick" aria-pressed="true" data-i18n="home.abaPick">Mais jogados</button>
+          <button type="button" data-ordem="win" aria-pressed="false" data-i18n="home.abaWin">Maior winrate</button>
+          <button type="button" data-ordem="ban" aria-pressed="false" data-i18n="home.abaBan">Mais banidos</button>
         </div>
       </div>
       <p class="fonte" id="fonte"></p>
       <div class="grid" id="grid" aria-live="polite"></div>
-      <a class="ver-todos" href="campeoes.html">Ver todos os campeões</a>
+      <a class="ver-todos" href="campeoes.html" data-i18n="home.verTodos">Ver todos os campeões</a>
     </section>
   </main>
 
@@ -78,28 +83,28 @@
         <span>JungleGG</span>
       </a>
       <div class="rodape__coluna">
-        <h3>Navegação</h3>
+        <h3 data-i18n="rodape.navegacao">Navegação</h3>
         <ul>
-          <li><a href="index.html">Início</a></li>
-          <li><a href="rotas.html">Rotas</a></li>
-          <li><a href="campeoes.html">Campeões</a></li>
-          <li><a href="sobre.html">Sobre</a></li>
+          <li><a href="index.html" data-i18n="nav.inicio">Início</a></li>
+          <li><a href="rotas.html" data-i18n="nav.rotas">Rotas</a></li>
+          <li><a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a></li>
+          <li><a href="sobre.html" data-i18n="nav.sobre">Sobre</a></li>
         </ul>
       </div>
       <div class="rodape__coluna">
-        <h3>Legal</h3>
+        <h3 data-i18n="rodape.legal">Legal</h3>
         <ul>
-          <li><a href="privacidade.html">Privacidade</a></li>
-          <li><a href="termos.html">Termos de uso</a></li>
-          <li><a href="contato.html">Contato</a></li>
+          <li><a href="privacidade.html" data-i18n="rodape.privacidade">Privacidade</a></li>
+          <li><a href="termos.html" data-i18n="rodape.termos">Termos de uso</a></li>
+          <li><a href="contato.html" data-i18n="rodape.contato">Contato</a></li>
         </ul>
       </div>
       <div class="rodape__coluna">
-        <h3>Contato</h3>
+        <h3 data-i18n="rodape.contato">Contato</h3>
         <ul>
           <li><a href="https://github.com/Miguel-Wanzeler" target="_blank" rel="noopener noreferrer">GitHub</a></li>
           <li><a href="https://www.linkedin.com/in/miguel-wanzeler/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
-          <li><a href="mailto:contatomiguelwanzeler@gmail.com">Contato</a></li>
+          <li><a href="mailto:contatomiguelwanzeler@gmail.com" data-i18n="rodape.contato">Contato</a></li>
         </ul>
       </div>
     </div>
@@ -111,6 +116,7 @@
     </p>
   </footer>
 
-  <script defer src="/js/home.js?v=2"></script>
+  <script defer src="/js/i18n.js?v=1"></script>
+  <script defer src="/js/home.js?v=3"></script>
 </body>
 </html>

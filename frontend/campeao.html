@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JungleGG | Campeão</title>
+<title data-i18n="title.campeao">JungleGG | Campeão</title>
 <link rel="icon" href="assets/logo.svg?v=2" type="image/svg+xml">
 
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/campeao.css?v=5">
+<link rel="stylesheet" href="css/idioma.css?v=1">
 </head>
 
 <body>
@@ -19,12 +20,16 @@
       <span>JungleGG</span>
     </a>
 
-    <nav class="navbar__links">
-      <a href="index.html">Início</a>
-      <a href="rotas.html">Rotas</a>
-      <a href="campeoes.html">Campeões</a>
-      <a href="sobre.html">Sobre</a>
+    <nav class="navbar__links" aria-label="Principal" data-i18n-aria-label="nav.principal">
+      <a href="index.html" data-i18n="nav.inicio">Início</a>
+      <a href="rotas.html" data-i18n="nav.rotas">Rotas</a>
+      <a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a>
+      <a href="sobre.html" data-i18n="nav.sobre">Sobre</a>
     </nav>
+    <div class="idioma" role="group" aria-label="Idioma / Language">
+      <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    </div>
   </div>
 </header>
 
@@ -44,7 +49,7 @@
         S+
       </span>
 
-      <h1 id="nome">
+      <h1 id="nome" data-i18n="ch.carregando">
         Carregando...
       </h1>
 
@@ -78,19 +83,19 @@
   <article class="stat-card">
     <span>KDA</span>
     <strong id="kda">--</strong>
-    <small id="kda-detalhe">-- eliminacoes / partida</small>
+    <small id="kda-detalhe" data-i18n="ch.kdaDetalhe">-- eliminacoes / partida</small>
   </article>
 
 </section>
 
-<section id="resumo-30s" class="resumo-30s" aria-label="Resumo em 30 segundos" aria-live="polite"></section>
+<section id="resumo-30s" class="resumo-30s" aria-label="Resumo em 30 segundos" data-i18n-aria-label="ch.resumoAria" aria-live="polite"></section>
 
-<nav class="campeao-nav" aria-label="Navegação da página do campeão">
-  <a href="#guia">Guia</a>
-  <a href="#builds">Builds e runas</a>
-  <a href="#situacao">Preparação de partida</a>
-  <a href="#confrontos">Confrontos</a>
-  <a href="#mapa-presenca">Mapa de presença</a>
+<nav class="campeao-nav" aria-label="Navegação da página do campeão" data-i18n-aria-label="ch.navAria">
+  <a href="#guia" data-i18n="ch.navGuia">Guia</a>
+  <a href="#builds" data-i18n="ch.navBuilds">Builds e runas</a>
+  <a href="#situacao" data-i18n="ch.navSituacao">Preparação de partida</a>
+  <a href="#confrontos" data-i18n="ch.navConfrontos">Confrontos</a>
+  <a href="#mapa-presenca" data-i18n="ch.navMapa">Mapa de presença</a>
 </nav>
 
 <section class="conteudo-campeao" id="guia" aria-label="Guia do campeão">
@@ -98,11 +103,11 @@
 
     <div class="card-header">
       <div>
-        <span class="secao-etiqueta">Primeiros minutos</span>
-        <h2>Rota de Clear</h2>
+        <span class="secao-etiqueta" data-i18n="ch.secClear">Primeiros minutos</span>
+        <h2 data-i18n="ch.clearTitulo">Rota de Clear</h2>
       </div>
       <span class="fonte-guia">
-        Rota estimada, não extraída das partidas · imagens:
+        <span data-i18n="ch.clearFonte">Rota estimada, não extraída das partidas · imagens:</span>
         <a href="https://wiki.leagueoflegends.com/en-us/" target="_blank" rel="noopener noreferrer">League Wiki</a>
       </span>
     </div>
@@ -110,21 +115,21 @@
     <div id="clear" class="clear-route"></div>
     <div class="clear-itens">
       <div>
-        <span class="secao-etiqueta">Itens observados</span>
-        <h3>Patch da jungle</h3>
-        <small class="clear-itens__fonte">Atualização automática pelas partidas coletadas</small>
+        <span class="secao-etiqueta" data-i18n="ch.itensObs">Itens observados</span>
+        <h3 data-i18n="ch.patchJungle">Patch da jungle</h3>
+        <small class="clear-itens__fonte" data-i18n="ch.patchFonte">Atualização automática pelas partidas coletadas</small>
       </div>
       <div id="clear-build" class="clear-build" aria-live="polite">
-        <span class="dado-vazio">Aguardando partidas coletadas.</span>
+        <span class="dado-vazio" data-i18n="ch.aguardandoPartidas">Aguardando partidas coletadas.</span>
       </div>
     </div>
 
   </article>
 
   <article class="card-ui">
-    <span class="secao-etiqueta">Progressão de níveis</span>
-    <h2>Ordem de Habilidades</h2>
-    <small id="fonte-habilidades" class="fonte-matchup">
+    <span class="secao-etiqueta" data-i18n="ch.progressao">Progressão de níveis</span>
+    <h2 data-i18n="ch.ordemHab">Ordem de Habilidades</h2>
+    <small id="fonte-habilidades" class="fonte-matchup" data-i18n="ch.ordemFonte">
       Ordem observada nas partidas ranqueadas de alto elo
     </small>
     <div id="skills"></div>
@@ -133,16 +138,16 @@
 
 <section class="conteudo-campeao duas-colunas" id="builds" aria-label="Builds e runas">
   <article class="card-ui">
-    <span class="secao-etiqueta">Itens finais observados</span>
-    <h2>Builds mais frequentes</h2>
-    <small id="fonte-build" class="fonte-matchup">Aguardando partidas coletadas</small>
+    <span class="secao-etiqueta" data-i18n="ch.buildsObs">Itens finais observados</span>
+    <h2 data-i18n="ch.buildsTitulo">Builds mais frequentes</h2>
+    <small id="fonte-build" class="fonte-matchup" data-i18n="ch.buildsFonte">Aguardando partidas coletadas</small>
     <div id="build" class="build-variacoes"></div>
   </article>
 
   <article class="card-ui">
-    <span class="secao-etiqueta">Escolhas observadas</span>
-    <h2>Páginas de runas</h2>
-    <small id="fonte-runas" class="fonte-matchup">Aguardando partidas coletadas</small>
+    <span class="secao-etiqueta" data-i18n="ch.runasObs">Escolhas observadas</span>
+    <h2 data-i18n="ch.runasTitulo">Páginas de runas</h2>
+    <small id="fonte-runas" class="fonte-matchup" data-i18n="ch.runasFonte">Aguardando partidas coletadas</small>
     <div id="runas"></div>
   </article>
 </section>
@@ -151,24 +156,24 @@
   <article class="card-ui">
     <div class="card-header situacao-cabecalho">
       <div>
-        <span class="secao-etiqueta">Contexto da partida</span>
-        <h2>Preparação por lado e confronto</h2>
-        <p class="situacao-descricao">
+        <span class="secao-etiqueta" data-i18n="ch.ctxPartida">Contexto da partida</span>
+        <h2 data-i18n="ch.prepTitulo">Preparação por lado e confronto</h2>
+        <p class="situacao-descricao" data-i18n="ch.prepDesc">
           Escolha o lado e o jungler inimigo para ver resultados, builds e runas observados.
         </p>
       </div>
       <div class="situacao-controles">
         <label>
-          <span>Seu lado</span>
-          <select id="situacao-lado" aria-label="Seu lado no mapa">
-            <option value="100">Azul</option>
-            <option value="200">Vermelho</option>
+          <span data-i18n="ch.seuLado">Seu lado</span>
+          <select id="situacao-lado" aria-label="Seu lado no mapa" data-i18n-aria-label="ch.ladoAria">
+            <option value="100" data-i18n="ch.ladoAzul">Azul</option>
+            <option value="200" data-i18n="ch.ladoVermelho">Vermelho</option>
           </select>
         </label>
         <label>
-          <span>Jungler inimigo</span>
-          <select id="situacao-adversario" aria-label="Jungler adversário">
-            <option value="">Todos os confrontos</option>
+          <span data-i18n="ch.junglerInimigo">Jungler inimigo</span>
+          <select id="situacao-adversario" aria-label="Jungler adversário" data-i18n-aria-label="ch.advAria">
+            <option value="" data-i18n="ch.todosConfrontos">Todos os confrontos</option>
           </select>
         </label>
       </div>
@@ -182,9 +187,9 @@
 
   <article class="card-ui matchup-card matchup-card--bom">
 
-    <span class="secao-etiqueta">Vantagem no jungle</span>
-    <h2>Forte Contra</h2>
-    <small id="fonte-forte" class="fonte-matchup">Calculando confrontos...</small>
+    <span class="secao-etiqueta" data-i18n="ch.vantagem">Vantagem no jungle</span>
+    <h2 data-i18n="ch.forteContra">Forte Contra</h2>
+    <small id="fonte-forte" class="fonte-matchup" data-i18n="ch.forteFonte">Calculando confrontos...</small>
 
     <div id="forte" class="matchups"></div>
 
@@ -192,9 +197,9 @@
 
   <article class="card-ui matchup-card matchup-card--ruim">
 
-    <span class="secao-etiqueta">Confrontos difíceis</span>
-    <h2>Fraco Contra</h2>
-    <small id="fonte-fraco" class="fonte-matchup">Calculando confrontos...</small>
+    <span class="secao-etiqueta" data-i18n="ch.dificeis">Confrontos difíceis</span>
+    <h2 data-i18n="ch.fracoContra">Fraco Contra</h2>
+    <small id="fonte-fraco" class="fonte-matchup" data-i18n="ch.fracoFonte">Calculando confrontos...</small>
 
     <div id="fraco" class="matchups"></div>
 
@@ -204,25 +209,25 @@
 
 <section class="conteudo-campeao" id="mapa-presenca">
   <article class="card-ui">
-    <span class="secao-etiqueta">Rotação pelo mapa</span>
-    <h2>Mapa de presença do jungler</h2>
-    <p class="mapa-descricao">
+    <span class="secao-etiqueta" data-i18n="ch.rotacao">Rotação pelo mapa</span>
+    <h2 data-i18n="ch.mapaTitulo">Mapa de presença do jungler</h2>
+    <p class="mapa-descricao" data-i18n="ch.mapaDesc">
       Posições amostradas aproximadamente uma vez por minuto. A camada de abates
       marca eliminações com participação do jungler, não necessariamente ganks.
     </p>
-    <div class="mapa-abas" role="group" aria-label="Camada do mapa de calor">
-      <button type="button" data-camada="movimentacao" aria-pressed="true">Movimentação</button>
-      <button type="button" data-camada="abates" aria-pressed="false">Abates participados</button>
+    <div class="mapa-abas" role="group" aria-label="Camada do mapa de calor" data-i18n-aria-label="ch.camadaAria">
+      <button type="button" data-camada="movimentacao" aria-pressed="true" data-i18n="ch.camadaMov">Movimentação</button>
+      <button type="button" data-camada="abates" aria-pressed="false" data-i18n="ch.camadaAbates">Abates participados</button>
     </div>
     <div class="mapa-calor" id="mapa-calor">
-      <img id="mapa-imagem" alt="Mapa de Summoner's Rift">
+      <img id="mapa-imagem" alt="Mapa de Summoner's Rift" data-i18n-alt="ch.mapaAlt">
       <div id="mapa-pontos" aria-hidden="true"></div>
     </div>
-    <p class="mapa-status" id="mapa-status" aria-live="polite">Carregando dados do mapa...</p>
-    <div class="mapa-legenda" aria-label="Legenda de intensidade">
-      <span>Menor frequência</span>
+    <p class="mapa-status" id="mapa-status" aria-live="polite" data-i18n="ch.mapaCarregando">Carregando dados do mapa...</p>
+    <div class="mapa-legenda" aria-label="Legenda de intensidade" data-i18n-aria-label="ch.mapaLegendaAria">
+      <span data-i18n="ch.menorFreq">Menor frequência</span>
       <i aria-hidden="true"></i>
-      <span>Maior frequência</span>
+      <span data-i18n="ch.maiorFreq">Maior frequência</span>
     </div>
   </article>
 </section>
@@ -236,28 +241,28 @@
       <span>JungleGG</span>
     </a>
     <div class="rodape__coluna">
-      <h3>Navegação</h3>
+      <h3 data-i18n="rodape.navegacao">Navegação</h3>
       <ul>
-        <li><a href="index.html">Início</a></li>
-        <li><a href="rotas.html">Rotas</a></li>
-        <li><a href="campeoes.html">Campeões</a></li>
-        <li><a href="sobre.html">Sobre</a></li>
+        <li><a href="index.html" data-i18n="nav.inicio">Início</a></li>
+        <li><a href="rotas.html" data-i18n="nav.rotas">Rotas</a></li>
+        <li><a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a></li>
+        <li><a href="sobre.html" data-i18n="nav.sobre">Sobre</a></li>
       </ul>
     </div>
     <div class="rodape__coluna">
-      <h3>Legal</h3>
+      <h3 data-i18n="rodape.legal">Legal</h3>
       <ul>
-        <li><a href="privacidade.html">Privacidade</a></li>
-        <li><a href="termos.html">Termos de uso</a></li>
-        <li><a href="contato.html">Contato</a></li>
+        <li><a href="privacidade.html" data-i18n="rodape.privacidade">Privacidade</a></li>
+        <li><a href="termos.html" data-i18n="rodape.termos">Termos de uso</a></li>
+        <li><a href="contato.html" data-i18n="rodape.contato">Contato</a></li>
       </ul>
     </div>
     <div class="rodape__coluna">
-      <h3>Contato</h3>
+      <h3 data-i18n="rodape.contato">Contato</h3>
       <ul>
         <li><a href="https://github.com/Miguel-Wanzeler" target="_blank" rel="noopener noreferrer">GitHub</a></li>
         <li><a href="https://www.linkedin.com/in/miguel-wanzeler/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
-        <li><a href="mailto:contatomiguelwanzeler@gmail.com">Contato</a></li>
+        <li><a href="mailto:contatomiguelwanzeler@gmail.com" data-i18n="rodape.contato">Contato</a></li>
       </ul>
     </div>
   </div>
@@ -269,7 +274,8 @@
   </p>
 </footer>
 
-<script src="js/campeao.js?v=8"></script>
+<script src="js/i18n.js?v=1"></script>
+<script src="js/campeao.js?v=9"></script>
 
 </body>
 </html>

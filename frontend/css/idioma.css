@@ -1,0 +1,15 @@
+/* ==================================================================
+   SELETOR DE IDIOMA (PT/EN) — fica no cabeçalho de todas as páginas.
+   Usa os mesmos tokens de cor do style.css (fundo, borda, azul).
+   ================================================================== */
+.idioma {
+  display: flex; gap: 2px; padding: 3px;
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: 999px;
+  flex-shrink: 0;
+}
+.idioma button {
+  background: none; border: 0; padding: 6px 12px; border-radius: 999px;
+  color: var(--suave); font-weight: 600; font-size: 13px; letter-spacing: 0.02em;
+}
+.idioma button:hover { color: var(--texto); }
+.idioma button[aria-pressed="true"] { background: var(--azul); color: #fff; }

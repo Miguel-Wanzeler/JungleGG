@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JungleGG | Contato</title>
-  <meta name="description" content="Fale com o JungleGG: sugestões, correções de dados, bugs e parcerias.">
+  <title data-i18n="title.contato">JungleGG | Contato</title>
+  <meta name="description" content="Fale com o JungleGG: sugestões, correções de dados, bugs e parcerias." data-i18n-content="ct.meta">
   <link rel="icon" href="assets/logo.svg?v=2" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=3">
   <link rel="stylesheet" href="css/listas.css?v=7">
+  <link rel="stylesheet" href="css/idioma.css?v=1">
 </head>
 <body>
-  <a class="pular" href="#conteudo-contato">Ir para o conteúdo</a>
+  <a class="pular" href="#conteudo-contato" data-i18n="skip.conteudo">Ir para o conteúdo</a>
 
   <header class="navbar">
     <div class="navbar__interno">
@@ -21,46 +22,50 @@
         <img src="assets/logo.svg?v=2" alt="" width="36" height="36">
         <span>JungleGG</span>
       </a>
-      <nav class="navbar__links" aria-label="Principal">
-        <a href="index.html">Início</a>
-        <a href="rotas.html">Rotas</a>
-        <a href="campeoes.html">Campeões</a>
-        <a href="sobre.html">Sobre</a>
+      <nav class="navbar__links" aria-label="Principal" data-i18n-aria-label="nav.principal">
+        <a href="index.html" data-i18n="nav.inicio">Início</a>
+        <a href="rotas.html" data-i18n="nav.rotas">Rotas</a>
+        <a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a>
+        <a href="sobre.html" data-i18n="nav.sobre">Sobre</a>
       </nav>
+      <div class="idioma" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
     </div>
   </header>
 
   <main id="conteudo-contato">
     <section class="sobre-hero">
-      <span class="etiqueta">Contato</span>
-      <h1>Fala com a gente</h1>
-      <p>
+      <span class="etiqueta" data-i18n="ct.etiqueta">Contato</span>
+      <h1 data-i18n="ct.titulo">Fala com a gente</h1>
+      <p data-i18n="ct.subtitulo">
         Encontrou um dado errado, tem uma sugestão ou quer falar sobre o projeto? Estes são os canais oficiais do JungleGG.
       </p>
     </section>
 
     <section class="sobre-conteudo" aria-label="Contato">
       <article class="sobre-bloco sobre-bloco--principal">
-        <span class="etiqueta">Canais</span>
-        <h2>Onde nos encontrar</h2>
-        <p>
+        <span class="etiqueta" data-i18n="ct.canais">Canais</span>
+        <h2 data-i18n="ct.onde">Onde nos encontrar</h2>
+        <p data-i18n-html="ct.emailHtml">
           E-mail: <a href="mailto:contatomiguelwanzeler@gmail.com">contatomiguelwanzeler@gmail.com</a> — o melhor canal para sugestões, correções e parcerias.
         </p>
-        <p>
+        <p data-i18n-html="ct.githubHtml">
           GitHub: <a href="https://github.com/Miguel-Wanzeler/JungleGG" target="_blank" rel="noopener noreferrer">github.com/Miguel-Wanzeler/JungleGG</a> — reporte bugs e acompanhe o desenvolvimento do site.
         </p>
-        <p>
+        <p data-i18n-html="ct.linkedinHtml">
           LinkedIn: <a href="https://www.linkedin.com/in/miguel-wanzeler/" target="_blank" rel="noopener noreferrer">Miguel Wanzeler</a>.
         </p>
       </article>
 
       <article class="sobre-bloco sobre-bloco--principal">
-        <span class="etiqueta">Antes de escrever</span>
-        <h2>O que ajuda a gente a responder</h2>
-        <p>
+        <span class="etiqueta" data-i18n="ct.antes">Antes de escrever</span>
+        <h2 data-i18n="ct.ajuda">O que ajuda a gente a responder</h2>
+        <p data-i18n="ct.ajudaP1">
           Ao relatar um dado estranho, diga o campeão, o patch e o que você esperava ver — assim conseguimos conferir na fonte. Não há contas de usuário no site, então não tratamos de problemas de login ou senha.
         </p>
-        <p>
+        <p data-i18n="ct.ajudaP2">
           Respondemos quando possível; não há prazo garantido de resposta.
         </p>
       </article>
@@ -75,28 +80,28 @@
         <span>JungleGG</span>
       </a>
       <div class="rodape__coluna">
-        <h3>Navegação</h3>
+        <h3 data-i18n="rodape.navegacao">Navegação</h3>
         <ul>
-          <li><a href="index.html">Início</a></li>
-          <li><a href="rotas.html">Rotas</a></li>
-          <li><a href="campeoes.html">Campeões</a></li>
-          <li><a href="sobre.html">Sobre</a></li>
+          <li><a href="index.html" data-i18n="nav.inicio">Início</a></li>
+          <li><a href="rotas.html" data-i18n="nav.rotas">Rotas</a></li>
+          <li><a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a></li>
+          <li><a href="sobre.html" data-i18n="nav.sobre">Sobre</a></li>
         </ul>
       </div>
       <div class="rodape__coluna">
-        <h3>Legal</h3>
+        <h3 data-i18n="rodape.legal">Legal</h3>
         <ul>
-          <li><a href="privacidade.html">Privacidade</a></li>
-          <li><a href="termos.html">Termos de uso</a></li>
-          <li><a href="contato.html">Contato</a></li>
+          <li><a href="privacidade.html" data-i18n="rodape.privacidade">Privacidade</a></li>
+          <li><a href="termos.html" data-i18n="rodape.termos">Termos de uso</a></li>
+          <li><a href="contato.html" data-i18n="rodape.contato">Contato</a></li>
         </ul>
       </div>
       <div class="rodape__coluna">
-        <h3>Contato</h3>
+        <h3 data-i18n="rodape.contato">Contato</h3>
         <ul>
           <li><a href="https://github.com/Miguel-Wanzeler" target="_blank" rel="noopener noreferrer">GitHub</a></li>
           <li><a href="https://www.linkedin.com/in/miguel-wanzeler/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
-          <li><a href="mailto:contatomiguelwanzeler@gmail.com">Contato</a></li>
+          <li><a href="mailto:contatomiguelwanzeler@gmail.com" data-i18n="rodape.contato">Contato</a></li>
         </ul>
       </div>
     </div>
@@ -107,5 +112,6 @@
       Games, Inc. League of Legends © Riot Games, Inc.
     </p>
   </footer>
+<script defer src="js/i18n.js?v=1"></script>
 </body>
 </html>

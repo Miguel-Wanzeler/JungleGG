@@ -1,14 +1,5 @@
 const $ = (seletor) => document.querySelector(seletor);
 
-const CLASSES = {
-  Fighter: "Lutador",
-  Assassin: "Assassino",
-  Mage: "Mago",
-  Marksman: "Atirador",
-  Support: "Suporte",
-  Tank: "Tanque",
-};
-
 // Coordenadas em % da imagem quadrada do mapa (map11.png, Data Dragon).
 // Medidas nas clareiras da selva: Red [30, 70] fica no sudoeste, Blue [30, 36]
 // e Gromp [31, 22] no noroeste — as antigas [39, 41] e [38, 29] estavam
@@ -80,16 +71,12 @@ function desenharResultados() {
         <img src="${escapar(campeao.icone)}" alt="" width="38" height="38">
         <span class="resultado-rota__texto">
           <strong>${escapar(campeao.nome)}</strong>
-          <small>${escapar(campeao.classes.map((classe) => CLASSES[classe] || classe).join(" · "))}</small>
+          <small>${escapar(campeao.classes.map((classe) => I18N.classe(classe)).join(" · "))}</small>
         </span>
       </button>`).join("")
-    : '<p class="erro-lista">Nenhum campeão encontrado.</p>';
+    : `<p class="erro-lista">${I18N.t("rj.nenhum")}</p>`;
   listaResultados.hidden = false;
   campoBusca.setAttribute("aria-expanded", "true");
-}
-
-function nomeAcampamento(nome) {
-  return ({ Red: "Red", Blue: "Blue" })[nome] || nome;
 }
 
 async function obterDadosCampeao(id) {
@@ -148,12 +135,12 @@ function desenharMapa(passos) {
   $("#rota-marcadores").innerHTML = pontos.map(({ x, y, indice, passo }) => `
     <span class="rota-mapa__marcador"
           style="left:${x}%;top:${y}%"
-          title="${indice + 1}. ${escapar(nomeAcampamento(passo.nome))} — ${escapar(passo.tempo)}"
-          aria-label="${indice + 1}. ${escapar(nomeAcampamento(passo.nome))}, ${escapar(passo.tempo)}">
+          title="${indice + 1}. ${escapar(I18N.nomeAcampamentoReal(passo.nome))} — ${escapar(passo.tempo)}"
+          aria-label="${indice + 1}. ${escapar(I18N.nomeAcampamentoReal(passo.nome))}, ${escapar(passo.tempo)}">
       ${indice + 1}
     </span>`).join("");
   $("#rota-lado-mapa").textContent =
-    ladoSelecionado === "blue" ? "Lado azul" : "Lado vermelho";
+    ladoSelecionado === "blue" ? I18N.t("rj.ladoAzul") : I18N.t("rj.ladoVermelho");
   $("#rota-card").dataset.lado = ladoSelecionado;
 }
 
@@ -162,7 +149,7 @@ function desenharPassos(passos) {
     <article class="rota-passo">
       <span class="rota-passo__numero">${indice + 1}</span>
       <img src="${escapar(passo.imagem)}" alt="" loading="lazy">
-      <strong>${escapar(nomeAcampamento(passo.nome))}</strong>
+      <strong>${escapar(I18N.nomeAcampamentoReal(passo.nome))}</strong>
       <small>${escapar(passo.tempo)}</small>
     </article>`).join("");
 }
@@ -172,12 +159,12 @@ function desenharItensCampeao(campeao) {
 
   if (!patchs.length) {
     $("#rota-build").innerHTML =
-      '<p class="estado-rota">O patch inicial ainda não possui amostra suficiente.</p>';
+      `<p class="estado-rota">${I18N.t("rj.patchSemAmostra")}</p>`;
     return;
   }
 
   $("#rota-build").innerHTML = `
-    <div class="rota-build__etiqueta">Até 10 minutos</div>
+    <div class="rota-build__etiqueta">${I18N.t("rj.ate10")}</div>
     <div class="rota-build__itens">
       ${patchs.map((patch) => {
         const item = patch.itens[0];
@@ -185,14 +172,14 @@ function desenharItensCampeao(campeao) {
         <div class="rota-build__item ${patch === patchs[0] ? "rota-build__item--mais-usado" : ""}" title="${escapar(item.nome)}">
           <img src="${escapar(item.icone)}" alt="${escapar(item.nome)}" width="44" height="44" loading="lazy">
           <span>${escapar(item.nome)}</span>
-          <small>${patch.percentual == null ? patch.jogos : `${patch.percentual.toFixed(1).replace(".", ",")}%`} · ${patch.jogos} ${patch.jogos === 1 ? "partida" : "partidas"}</small>
+          <small>${patch.percentual == null ? patch.jogos : I18N.num(patch.percentual) + "%"} · ${patch.jogos === 1 ? I18N.t("rj.partida", { n: patch.jogos }) : I18N.t("rj.partidas", { n: patch.jogos })}</small>
         </div>`;
       }).join("")}
     </div>`;
 }
 
 function desenharRotasPopulares() {
-  const lado = ladoSelecionado === "blue" ? "Azul" : "Vermelho";
+  const lado = I18N.t(ladoSelecionado === "blue" ? "rj.ladoAzul" : "rj.ladoVermelho");
   const classeLado = ladoSelecionado === "blue" ? "azul" : "vermelho";
   $("#rotas-populares").innerHTML = rotasPopulares.length
     ? rotasPopulares.map((campeao) => `
@@ -206,14 +193,14 @@ function desenharRotasPopulares() {
         <span class="rota-popular__passos" aria-label="Ordem dos acampamentos">
           ${ordenarPassosPorLado(campeao.clear).map((passo, indice) => `
             ${indice ? '<span class="rota-popular__seta" aria-hidden="true">›</span>' : ""}
-            <img src="${escapar(passo.imagem)}" alt="${escapar(nomeAcampamento(passo.nome))}"
-                 title="${escapar(nomeAcampamento(passo.nome))}" loading="lazy">`).join("")}
+            <img src="${escapar(passo.imagem)}" alt="${escapar(I18N.nomeAcampamentoReal(passo.nome))}"
+                 title="${escapar(I18N.nomeAcampamentoReal(passo.nome))}" loading="lazy">`).join("")}
         </span>
-        <span class="rota-popular__lado rota-popular__lado--${classeLado}">Lado ${lado}</span>
+        <span class="rota-popular__lado rota-popular__lado--${classeLado}">${lado}</span>
       </button>`).join("")
     : `<p class="estado-rota">${carregandoRotasPopulares
-      ? "Carregando rotas populares..."
-      : "Ainda não foi possível carregar outras rotas."}</p>`;
+      ? I18N.t("rj.rotasCarregando")
+      : I18N.t("rj.semRotas")}</p>`;
 }
 
 async function carregarItensGerais() {
@@ -224,9 +211,9 @@ async function carregarItensGerais() {
     const itens = dados.itens || [];
     if (!itens.length) {
       $("#itens-gerais").innerHTML =
-        '<p class="estado-rota">Ainda não há inventários suficientes para resumir itens da selva.</p>';
+        `<p class="estado-rota">${I18N.t("rj.semInventarios")}</p>`;
       $("#fonte-itens-gerais").textContent =
-        "Os itens aparecerão aqui quando houver inventários finais válidos nas partidas coletadas.";
+        I18N.t("rj.itensAparecerao");
       return;
     }
 
@@ -234,18 +221,18 @@ async function carregarItensGerais() {
       <article class="item-geral">
         <img src="${escapar(item.icone)}" alt="" width="50" height="50" loading="lazy">
         <strong title="${escapar(item.nome)}">${escapar(item.nome)}</strong>
-        <small>${item.percentual.toFixed(1).replace(".", ",")}% · ${item.partidas} partidas</small>
+        <small>${I18N.num(item.percentual)}% · ${I18N.t("rj.partidas", { n: item.partidas })}</small>
       </article>`).join("");
     const atualizacao = dados.atualizado
-      ? ` Atualizado em ${dados.atualizado.replace("T", " ")}.`
+      ? I18N.t("rj.atualizadoEm", { data: dados.atualizado.replace("T", " ") })
       : "";
     $("#fonte-itens-gerais").textContent =
-      `Frequência em ${dados.amostra} inventários finais coletados; não indica ordem de compra nem build ideal.${atualizacao}`;
+      I18N.t("rj.freqInventarios", { n: dados.amostra }) + atualizacao;
   } catch (erro) {
     console.error("Não foi possível carregar os itens gerais da selva:", erro);
     $("#itens-gerais").innerHTML =
-      '<p class="estado-rota">Não foi possível carregar os itens. Tente atualizar a página.</p>';
-    $("#fonte-itens-gerais").textContent = "Falha ao consultar os itens agregados das partidas.";
+      `<p class="estado-rota">${I18N.t("rj.itensFalha")}</p>`;
+    $("#fonte-itens-gerais").textContent = I18N.t("rj.itensFalhaFonte");
   }
 }
 
@@ -274,7 +261,7 @@ async function carregarRotasPopulares() {
 
 async function carregarRota(id) {
   const requisicao = ++requisicaoAtual;
-  $("#status-rotas").textContent = "Carregando dados do campeão...";
+  $("#status-rotas").textContent = I18N.t("rj.carregandoDados");
 
   try {
     const campeao = await obterDadosCampeao(id);
@@ -282,7 +269,7 @@ async function carregarRota(id) {
 
     const passos = campeao.clear || [];
     if (!passos.length) {
-      throw new Error("Este campeão ainda não tem uma sugestão de rota.");
+      throw new Error(I18N.t("rj.semRota"));
     }
 
     try {
@@ -298,13 +285,13 @@ async function carregarRota(id) {
     if (requisicao !== requisicaoAtual) return;
 
     $("#rota-icone").src = campeao.icone;
-    $("#rota-icone").alt = `Ícone de ${campeao.nome}`;
+    $("#rota-icone").alt = I18N.t("rj.iconeDe", { nome: campeao.nome });
     $("#rota-nome").textContent = campeao.nome;
     $("#rota-nome").dataset.id = campeao.id;
-    const classes = campeao.classes.map((classe) => CLASSES[classe] || classe).join(" · ");
+    const classes = campeao.classes.map((classe) => I18N.classe(classe)).join(" · ");
     const resumoAmostra = campeao.jogos >= 30
-      ? `${campeao.jogos} partidas coletadas · taxa de vitória ${campeao.win == null ? "--" : `${campeao.win.toFixed(1).replace(".", ",")}%`}`
-      : `Amostra baixa (${campeao.jogos} partidas) · taxa de vitória inconclusiva`;
+      ? I18N.t("rj.resumoAmostra", { n: campeao.jogos, win: campeao.win == null ? "--" : I18N.num(campeao.win) + "%" })
+      : I18N.t("rj.amostraBaixa", { n: campeao.jogos });
     $("#rota-resumo").textContent = `${classes} · ${resumoAmostra}`;
     $("#rota-guia").href = `campeao.html?id=${encodeURIComponent(campeao.id)}`;
 
@@ -315,14 +302,13 @@ async function carregarRota(id) {
     $("#rota-geral").hidden = true;
     $("#rota-card").hidden = false;
     $("#seletor-lado").hidden = false;
-    $("#status-rotas").textContent = `Rota exibida para ${campeao.nome}.`;
+    $("#status-rotas").textContent = I18N.t("rj.rotaExibida", { nome: campeao.nome });
     campoBusca.value = campeao.nome;
     desenharRotasPopulares();
   } catch (erro) {
     if (requisicao !== requisicaoAtual) return;
     console.error("Não foi possível carregar a rota:", erro);
-    $("#status-rotas").textContent =
-      "Não foi possível carregar essa rota. A visão geral continua disponível; tente outro campeão.";
+    $("#status-rotas").textContent = I18N.t("rj.rotaFalha");
   }
 }
 
@@ -338,8 +324,7 @@ function mostrarVisaoGeral() {
   $("#rota-nome").dataset.id = "";
   campoBusca.value = "";
   fecharResultados();
-  $("#status-rotas").textContent =
-    "Visão geral da selva. Escolha um campeão para consultar uma rota específica.";
+  $("#status-rotas").textContent = I18N.t("rj.visaoGeral");
   desenharRotasPopulares();
 }
 
@@ -393,21 +378,26 @@ async function inicializar() {
     void carregarItensGerais();
     const idInicial = new URLSearchParams(location.search).get("id");
     if (!idInicial) {
-      $("#status-rotas").textContent =
-        "Visão geral da selva. Escolha um campeão para consultar uma rota específica.";
+      $("#status-rotas").textContent = I18N.t("rj.visaoGeral");
       return;
     }
     const selecionado = campeoes.find((campeao) => campeao.id === idInicial);
     if (!selecionado) {
-      $("#status-rotas").textContent =
-        "O campeão do link não foi encontrado. A visão geral da selva continua disponível.";
+      $("#status-rotas").textContent = I18N.t("rj.campeaoNaoEncontrado");
       return;
     }
     await carregarRota(selecionado.id);
   } catch (erro) {
     console.error("Não foi possível iniciar as rotas:", erro);
-    $("#status-rotas").textContent = "Falha ao carregar os dados.";
+    $("#status-rotas").textContent = I18N.t("rj.falhaDados");
   }
 }
+
+// Troca de idioma: recarrega os dados e redesenha a rota e a visão geral
+// no novo idioma, sem recarregar a página.
+document.addEventListener("junglegg:lang", () => {
+  void inicializar();
+  if (campoBusca.value.trim()) desenharResultados();
+});
 
 inicializar();

@@ -10,18 +10,14 @@ const $ = (seletor) => document.querySelector(seletor);
 // true se a pessoa pediu "menos movimento" no sistema (acessibilidade)
 const reduzMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Os nomes das classes vêm em inglês do Data Dragon; aqui traduzimos
-const CLASSES = {
-  Fighter: "Lutador", Assassin: "Assassino", Mage: "Mago",
-  Marksman: "Atirador", Support: "Suporte", Tank: "Tanque",
-};
-const nomeClasses = (lista) => lista.map((c) => CLASSES[c] || c).join(", ");
+// Os nomes das classes vêm em inglês do Data Dragon; a tradução está no i18n.js
+const nomeClasses = (lista) => lista.map((c) => I18N.classe(c)).join(", ");
 
 // Tira acentos e maiúsculas pra a busca achar "Cho'Gath" digitando "chogath"
 const semAcento = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-// 60.4 -> "60,4%"
-const pct = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + "%";
+// 60.4 -> "60,4%" em pt-BR, "60.4%" em inglês
+const pct = (v) => I18N.num(v) + "%";
 
 // Protege o HTML: o que o usuário digita nunca pode virar código
 const esc = (t) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -71,7 +67,7 @@ function desenharResultados() {
   if (!texto) { fechar(); return; }
 
   if (!campeoes.length) {
-    lista.innerHTML = '<li class="vazio">Carregando campeões...</li>';
+    lista.innerHTML = `<li class="vazio">${I18N.t("home.carregando")}</li>`;
     resultados = [];
   } else {
     const t = semAcento(texto);
@@ -87,7 +83,7 @@ function desenharResultados() {
             <img src="${c.icone}" alt="" width="36" height="36">
             <div><div class="nome">${esc(c.nome)}</div><div class="sub">${esc(c.titulo)}, ${nomeClasses(c.classes)}</div></div>
           </li>`).join("")
-      : `<li class="vazio">Nenhum campeão com “${esc(texto)}”. Confere a grafia.</li>`;
+      : `<li class="vazio">${I18N.t("home.nenhum", { texto: esc(texto) })}</li>`;
   }
   ativo = resultados.length ? 0 : -1;
   lista.hidden = false;
@@ -164,7 +160,7 @@ function desenharHero(exemplo) {
   const arte = $("#hero-arte");
   arte.href = "campeao.html?id=" + encodeURIComponent(top.id);
   arte.querySelector("img").src = top.splash;
-  $("#hero-legenda").textContent = `${top.nome}, ${pct(top.win)} de vitórias${exemplo ? " (exemplo)" : ""}`;
+  $("#hero-legenda").textContent = I18N.t("home.heroLegenda", { nome: top.nome, win: pct(top.win) }) + (exemplo ? I18N.t("home.heroExemplo") : "");
   arte.hidden = false;
 }
 
@@ -226,20 +222,27 @@ async function carregarDestaques() {
 
     // Diz de onde vêm os números, pra ninguém confundir exemplo com dado real
     $("#fonte").textContent = dados.exemplo
-      ? "Números de exemplo. Os reais aparecem quando o coletor de partidas estiver rodando."
-      : `Baseado em ${dados.partidas.toLocaleString("pt-BR")} partidas ranqueadas` +
-        (dados.versao ? ` · Patch ${dados.versao.split(".").slice(0, 2).join(".")}` : "") +
-        (dados.atualizado ? `, atualizado em ${new Date(dados.atualizado).toLocaleDateString("pt-BR")}.` : ".");
+      ? I18N.t("home.fonteExemplo")
+      : I18N.t("home.fonteBase", { n: dados.partidas.toLocaleString(I18N.locale) }) +
+        (dados.versao ? I18N.t("home.fontePatch", { v: dados.versao.split(".").slice(0, 2).join(".") }) : "") +
+        (dados.atualizado ? I18N.t("home.fonteAtualizado", { data: I18N.dataStr(dados.atualizado) }) : ".");
 
     desenharCards();
     desenharHero(dados.exemplo);
   } catch (erro) {
     console.error("Destaques:", erro);
-    grid.innerHTML = `<div class="erro"><p>Não foi possível carregar os campeões. Confere se o servidor está rodando.</p>
-      <button type="button" id="tentar">Tentar de novo</button></div>`;
+    grid.innerHTML = `<div class="erro"><p>${I18N.t("home.erro")}</p>
+      <button type="button" id="tentar">${I18N.t("home.tentar")}</button></div>`;
     $("#tentar").addEventListener("click", carregarDestaques);
   }
 }
+
+// Troca de idioma: recarrega os destaques e redesenha tudo no novo idioma,
+// sem recarregar a página. A busca aberta também é redesenhada.
+document.addEventListener("junglegg:lang", () => {
+  carregarDestaques();
+  if (document.activeElement === campo && campo.value.trim()) desenharResultados();
+});
 
 carregarLista();
 carregarDestaques();

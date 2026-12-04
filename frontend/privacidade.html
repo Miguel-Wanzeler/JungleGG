@@ -3,17 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>JungleGG | Privacidade</title>
-  <meta name="description" content="Política de privacidade do JungleGG: quais dados são coletados, como são usados e quais são os seus direitos.">
+  <title data-i18n="title.privacidade">JungleGG | Privacidade</title>
+  <meta name="description" content="Política de privacidade do JungleGG: quais dados são coletados, como são usados e quais são os seus direitos." data-i18n-content="pv.meta">
   <link rel="icon" href="assets/logo.svg?v=2" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=3">
   <link rel="stylesheet" href="css/listas.css?v=7">
+  <link rel="stylesheet" href="css/idioma.css?v=1">
 </head>
 <body>
-  <a class="pular" href="#conteudo-privacidade">Ir para o conteúdo</a>
+  <a class="pular" href="#conteudo-privacidade" data-i18n="skip.conteudo">Ir para o conteúdo</a>
 
   <header class="navbar">
     <div class="navbar__interno">
@@ -21,57 +22,61 @@
         <img src="assets/logo.svg?v=2" alt="" width="36" height="36">
         <span>JungleGG</span>
       </a>
-      <nav class="navbar__links" aria-label="Principal">
-        <a href="index.html">Início</a>
-        <a href="rotas.html">Rotas</a>
-        <a href="campeoes.html">Campeões</a>
-        <a href="sobre.html">Sobre</a>
+      <nav class="navbar__links" aria-label="Principal" data-i18n-aria-label="nav.principal">
+        <a href="index.html" data-i18n="nav.inicio">Início</a>
+        <a href="rotas.html" data-i18n="nav.rotas">Rotas</a>
+        <a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a>
+        <a href="sobre.html" data-i18n="nav.sobre">Sobre</a>
       </nav>
+      <div class="idioma" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
     </div>
   </header>
 
   <main id="conteudo-privacidade">
     <section class="sobre-hero">
-      <span class="etiqueta">Privacidade</span>
-      <h1>Sua privacidade no JungleGG</h1>
-      <p>
+      <span class="etiqueta" data-i18n="pv.etiqueta">Privacidade</span>
+      <h1 data-i18n="pv.titulo">Sua privacidade no JungleGG</h1>
+      <p data-i18n="pv.subtitulo">
         O JungleGG não pede cadastro, não tem login e não vende dados. Esta página explica, em linguagem direta, o que é coletado e por quê.
       </p>
     </section>
 
     <section class="sobre-conteudo" aria-label="Privacidade">
       <article class="sobre-bloco sobre-bloco--principal">
-        <span class="etiqueta">O que coletamos</span>
-        <h2>Quase nada — e nada que identifique você</h2>
-        <p>
+        <span class="etiqueta" data-i18n="pv.b1Etiqueta">O que coletamos</span>
+        <h2 data-i18n="pv.b1Titulo">Quase nada — e nada que identifique você</h2>
+        <p data-i18n="pv.b1P1">
           O site não pede nome, e-mail, senha ou qualquer dado pessoal para navegar. Não há contas de usuário e o JungleGG não usa cookies próprios.
         </p>
-        <p>
+        <p data-i18n="pv.b1P2">
           As estatísticas exibidas vêm de partidas ranqueadas públicas, coletadas da API oficial da Riot Games. São dados agregados de partidas, não dados de uma pessoa específica.
         </p>
-        <p>
+        <p data-i18n="pv.b1P3">
           Como todo servidor web, o serviço de hospedagem (Railway) registra acessos por um período limitado — endereço IP, página visitada e horário — apenas para operar o site e investigar problemas. Esses registros não são vendidos nem compartilhados.
         </p>
       </article>
 
       <article class="sobre-bloco sobre-bloco--principal">
-        <span class="etiqueta">Cookies e anúncios</span>
-        <h2>Hoje não há anúncios; se houver, avisamos aqui</h2>
-        <p>
+        <span class="etiqueta" data-i18n="pv.b2Etiqueta">Cookies e anúncios</span>
+        <h2 data-i18n="pv.b2Titulo">Hoje não há anúncios; se houver, avisamos aqui</h2>
+        <p data-i18n="pv.b2P1">
           Hoje o JungleGG não exibe anúncios e não usa cookies de rastreamento. Se anúncios forem ativados no futuro (por exemplo, Google AdSense), fornecedores terceiros poderão usar cookies para exibir anúncios — e esta página será atualizada antes disso acontecer.
         </p>
-        <p>
+        <p data-i18n="pv.b2P2">
           Imagens de campeões, itens e runas são carregadas do Data Dragon, o serviço oficial de dados da Riot Games.
         </p>
       </article>
 
       <article class="sobre-bloco sobre-bloco--principal">
-        <span class="etiqueta">Seus direitos</span>
-        <h2>Você está no controle (LGPD)</h2>
-        <p>
+        <span class="etiqueta" data-i18n="pv.b3Etiqueta">Seus direitos</span>
+        <h2 data-i18n="pv.b3Titulo">Você está no controle (LGPD)</h2>
+        <p data-i18n="pv.b3P1">
           Pela Lei Geral de Proteção de Dados (LGPD), você pode pedir acesso, correção ou exclusão de qualquer dado pessoal que nos tenha enviado — por exemplo, ao entrar em contato por e-mail. Para exercer um direito, fale com a gente pela página de contato.
         </p>
-        <p>
+        <p data-i18n="pv.b3P2">
           Esta política pode ser atualizada quando o site mudar. A versão vigente é sempre a desta página.
         </p>
       </article>
@@ -86,28 +91,28 @@
         <span>JungleGG</span>
       </a>
       <div class="rodape__coluna">
-        <h3>Navegação</h3>
+        <h3 data-i18n="rodape.navegacao">Navegação</h3>
         <ul>
-          <li><a href="index.html">Início</a></li>
-          <li><a href="rotas.html">Rotas</a></li>
-          <li><a href="campeoes.html">Campeões</a></li>
-          <li><a href="sobre.html">Sobre</a></li>
+          <li><a href="index.html" data-i18n="nav.inicio">Início</a></li>
+          <li><a href="rotas.html" data-i18n="nav.rotas">Rotas</a></li>
+          <li><a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a></li>
+          <li><a href="sobre.html" data-i18n="nav.sobre">Sobre</a></li>
         </ul>
       </div>
       <div class="rodape__coluna">
-        <h3>Legal</h3>
+        <h3 data-i18n="rodape.legal">Legal</h3>
         <ul>
-          <li><a href="privacidade.html">Privacidade</a></li>
-          <li><a href="termos.html">Termos de uso</a></li>
-          <li><a href="contato.html">Contato</a></li>
+          <li><a href="privacidade.html" data-i18n="rodape.privacidade">Privacidade</a></li>
+          <li><a href="termos.html" data-i18n="rodape.termos">Termos de uso</a></li>
+          <li><a href="contato.html" data-i18n="rodape.contato">Contato</a></li>
         </ul>
       </div>
       <div class="rodape__coluna">
-        <h3>Contato</h3>
+        <h3 data-i18n="rodape.contato">Contato</h3>
         <ul>
           <li><a href="https://github.com/Miguel-Wanzeler" target="_blank" rel="noopener noreferrer">GitHub</a></li>
           <li><a href="https://www.linkedin.com/in/miguel-wanzeler/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
-          <li><a href="mailto:contatomiguelwanzeler@gmail.com">Contato</a></li>
+          <li><a href="mailto:contatomiguelwanzeler@gmail.com" data-i18n="rodape.contato">Contato</a></li>
         </ul>
       </div>
     </div>
@@ -118,5 +123,6 @@
       Games, Inc. League of Legends © Riot Games, Inc.
     </p>
   </footer>
+<script defer src="js/i18n.js?v=1"></script>
 </body>
 </html>

@@ -6,17 +6,12 @@ const id = params.get("id");
 let dadosMapa = null;
 let camadaMapa = "movimentacao";
 
-const CLASSES = {
-  Fighter: "Lutador", Assassin: "Assassino", Mage: "Mago",
-  Marksman: "Atirador", Support: "Suporte", Tank: "Tanque",
-};
-
 function pct(v){
-  return v == null ? "--" : Number(v).toFixed(1).replace(".", ",") + "%";
+  return v == null ? "--" : I18N.num(v) + "%";
 }
 
 function numero(v, casas = 1){
-  return v == null ? "--" : Number(v).toFixed(casas).replace(".", ",");
+  return v == null ? "--" : I18N.num(v, casas, casas);
 }
 
 function tier(win){
@@ -29,15 +24,30 @@ function tier(win){
   return "C";
 }
 
+// O backend devolve o selo de confiança do confronto em pt-BR
+// ("Amostra forte" / "Amostra moderada" / "Amostra baixa"); traduz
+// aqui pra não vazar português na página em inglês. Se vier um valor
+// desconhecido, sai como veio.
+const CONFIANCA = {
+  "Amostra forte": "cj.confiancaForte",
+  "Amostra moderada": "cj.confiancaModerada",
+  "Amostra baixa": "cj.confiancaBaixa",
+};
+
+function seloConfianca(matchup){
+  const chave = CONFIANCA[matchup.confianca];
+  return chave ? I18N.t(chave) : matchup.confianca;
+}
+
 async function carregar(){
 
   try{
     if(!id){
       document.querySelector("main").innerHTML = `
         <section class="erro">
-          <h1>Selecione um campeão</h1>
-          <p>Abra um campeão pelo catálogo ou pela busca para ver sua rota, itens e estatísticas.</p>
-          <a class="botao-secundario" href="campeoes.html">Ver campeões</a>
+          <h1>${I18N.t("cj.selecione")}</h1>
+          <p>${I18N.t("cj.selecioneDesc")}</p>
+          <a class="botao-secundario" href="campeoes.html">${I18N.t("cj.verCampeoes")}</a>
         </section>`;
       return;
     }
@@ -48,9 +58,9 @@ async function carregar(){
     if(r.status === 404){
       document.querySelector("main").innerHTML = `
         <section class="erro">
-          <h1>Campeão não encontrado</h1>
-          <p>Este link não corresponde a um campeão disponível no Data Dragon.</p>
-          <a class="botao-secundario" href="campeoes.html">Ver campeões</a>
+          <h1>${I18N.t("cj.naoEncontrado")}</h1>
+          <p>${I18N.t("cj.naoEncontradoDesc")}</p>
+          <a class="botao-secundario" href="campeoes.html">${I18N.t("cj.verCampeoes")}</a>
         </section>`;
       return;
     }
@@ -75,7 +85,7 @@ async function carregar(){
     $("#classes").innerHTML =
       c.classes
        .map(i =>
-         `<span class="tag">${CLASSES[i] || i}</span>`
+         `<span class="tag">${I18N.classe(i)}</span>`
        )
        .join("");
 
@@ -93,40 +103,40 @@ async function carregar(){
 
     $("#kda-detalhe").textContent =
       c.kills == null
-        ? "Sem dados suficientes"
-        : `${numero(c.kills)} K / ${numero(c.deaths)} D / ${numero(c.assists)} A`;
+        ? I18N.t("cj.semDados")
+        : I18N.t("cj.kdaDetalhe", { k: numero(c.kills), d: numero(c.deaths), a: numero(c.assists) });
 
     $("#tier").textContent =
       tier(c.win);
 
     // Resumo em 30 segundos: o essencial sem rolar a pagina
     const rotaResumo = (c.clear || [])
-      .map((camp) => nomeAcampamento(camp.nome)).join(" → ");
+      .map((camp) => I18N.nomeAcampamento(camp.nome)).join(" → ");
     const buildTopo = (c.builds?.[0]?.itens || c.build || [])
       .map((item) => item.nome).join(", ");
     const runaTopo = c.paginas_runas?.[0]?.runas?.[0]?.nome;
     const partesResumo = [];
-    if (c.win != null) partesResumo.push(`${pct(c.win)} de vitória em ${c.jogos} partidas`);
-    if (rotaResumo) partesResumo.push(`clear ${rotaResumo}`);
-    if (buildTopo) partesResumo.push(`build mais frequente: ${buildTopo}`);
-    if (runaTopo) partesResumo.push(`runa principal: ${runaTopo}`);
+    if (c.win != null) partesResumo.push(I18N.t("cj.resumoWin", { win: pct(c.win), n: c.jogos }));
+    if (rotaResumo) partesResumo.push(I18N.t("cj.resumoClear", { rota: rotaResumo }));
+    if (buildTopo) partesResumo.push(I18N.t("cj.resumoBuild", { itens: buildTopo }));
+    if (runaTopo) partesResumo.push(I18N.t("cj.resumoRuna", { runa: runaTopo }));
     $("#resumo-30s").innerHTML = partesResumo.length
-      ? `<strong>Em 30 segundos:</strong> ${partesResumo.join(" · ")}.${c.jogos < 30 ? " Amostra ainda pequena — use como referência." : ""}`
-      : `<strong>Em 30 segundos:</strong> ainda sem partidas suficientes para resumir este campeão.`;
+      ? `<strong>${I18N.t("cj.resumoTitulo")}</strong> ${partesResumo.join(" · ")}.${c.jogos < 30 ? I18N.t("cj.resumoAmostra") : ""}`
+      : `<strong>${I18N.t("cj.resumoTitulo")}</strong> ${I18N.t("cj.resumoSemDados")}`;
 
     const patchs = c.itens_10_min || [];
     $("#clear-build").innerHTML = patchs.length
       ? `
-        <div class="clear-build__etiqueta">Até 10 minutos</div>
+        <div class="clear-build__etiqueta">${I18N.t("cj.ate10")}</div>
         <div class="clear-build__itens">
           ${patchs.map(patch => `
             <div class="clear-build__item ${patch === patchs[0] ? "clear-build__item--mais-usado" : ""}" title="${patch.itens[0].nome}">
               <img src="${patch.itens[0].icone}" alt="${patch.itens[0].nome}" width="42" height="42">
               <span>${patch.itens[0].nome}</span>
-              <small>${patch.percentual == null ? patch.jogos : `${patch.percentual.toFixed(1).replace(".", ",")}%`} · ${patch.jogos} ${patch.jogos === 1 ? "partida" : "partidas"}</small>
+              <small>${patch.percentual == null ? patch.jogos : I18N.num(patch.percentual) + "%"} · ${patch.jogos === 1 ? I18N.t("cj.partida", { n: patch.jogos }) : I18N.t("cj.partidas", { n: patch.jogos })}</small>
             </div>`).join("")}
         </div>`
-      : '<span class="dado-vazio">O patch inicial ainda não possui amostra suficiente.</span>';
+      : `<span class="dado-vazio">${I18N.t("cj.patchSemAmostra")}</span>`;
 
     const builds = c.builds || (c.build?.length
       ? [{itens: c.build, jogos: 0}]
@@ -135,9 +145,9 @@ async function carregar(){
       ? builds.map((build, indice) => `
           <article class="build-variacao">
             <div class="build-variacao__titulo">
-              <strong>${indice === 0 ? "Mais frequente" : `Alternativa ${indice}`}</strong>
-              <small>${build.jogos} ${build.jogos === 1 ? "partida" : "partidas"}</small>
-              ${build.jogos < 10 ? '<span class="amostra-baixa">amostra baixa</span>' : ""}
+              <strong>${indice === 0 ? I18N.t("cj.maisFreq") : I18N.t("cj.alternativa", { n: indice })}</strong>
+              <small>${build.jogos === 1 ? I18N.t("cj.partida", { n: build.jogos }) : I18N.t("cj.partidas", { n: build.jogos })}</small>
+              ${build.jogos < 10 ? `<span class="amostra-baixa">${I18N.t("cj.amostraBaixa")}</span>` : ""}
             </div>
             <div class="build-grid">
               ${build.itens.map(item => `
@@ -149,24 +159,27 @@ async function carregar(){
             </div>
           </article>
         `).join("")
-      : `<span class="dado-vazio">Ainda não há builds coletadas para este campeão.</span>`;
+      : `<span class="dado-vazio">${I18N.t("cj.semBuilds")}</span>`;
     $("#fonte-build").textContent = c.amostra_build
-      ? `${c.amostra_build} partidas com inventário final válido; os itens não indicam ordem de compra.`
-      : "Sem amostra própria deste campeão.";
+      ? I18N.t("cj.fonteBuild", { n: c.amostra_build })
+      : I18N.t("cj.semAmostra");
 
     const paginasRunas = c.paginas_runas || [];
     $("#runas").innerHTML = paginasRunas.length
       ? paginasRunas.map((pagina, indice) => `
           <article class="pagina-runa">
             <div class="build-variacao__titulo">
-              <strong>${indice === 0 ? "Mais frequente" : `Alternativa ${indice}`}</strong>
-              <small>${pagina.jogos} ${pagina.jogos === 1 ? "partida" : "partidas"}</small>
+              <strong>${indice === 0 ? I18N.t("cj.maisFreq") : I18N.t("cj.alternativa", { n: indice })}</strong>
+              <small>${pagina.jogos === 1 ? I18N.t("cj.partida", { n: pagina.jogos }) : I18N.t("cj.partidas", { n: pagina.jogos })}</small>
             </div>
             ${["Principal", "Secundária"].map(grupo => {
+              // O grupo vem da API sempre em pt ("Principal"/"Secundária"):
+              // só o rótulo exibido é traduzido, o filtro continua em pt.
               const runasGrupo = pagina.runas.filter(r => r.grupo === grupo);
+              const rotuloGrupo = grupo === "Principal" ? I18N.t("cj.grupoPrincipal") : I18N.t("cj.grupoSecundaria");
               return `
                 <div class="runa-grupo">
-                  <h3>${grupo}</h3>
+                  <h3>${rotuloGrupo}</h3>
                   <div class="runa-lista">
                     ${runasGrupo.map(r => `
                       <div class="runa runa--selecionada" aria-label="${r.nome}, selecionada">
@@ -181,42 +194,48 @@ async function carregar(){
             }).join("")}
           </article>
         `).join("")
-      : `<span class="dado-vazio">Ainda não há páginas de runas coletadas para este campeão.</span>`;
+      : `<span class="dado-vazio">${I18N.t("cj.semRunas")}</span>`;
     $("#fonte-runas").textContent = c.amostra_runas
-      ? `${c.amostra_runas} páginas observadas nas partidas deste campeão.`
-      : "Sem amostra própria deste campeão.";
+      ? I18N.t("cj.fonteRunas", { n: c.amostra_runas })
+      : I18N.t("cj.semAmostra");
 
     const situacoesLado = c.situacoes_lado || {};
     const situacoesConfrontos = c.situacoes_confrontos || [];
     const seletorLado = $("#situacao-lado");
     const seletorAdversario = $("#situacao-adversario");
-    seletorAdversario.innerHTML += situacoesConfrontos.map(adversario => `
+    // Recria as opções do zero (com a opção padrão traduzida): sem isso,
+    // recarregar os dados duplicaria os adversários na lista.
+    seletorAdversario.innerHTML =
+      `<option value="">${I18N.t("ch.todosConfrontos")}</option>` +
+      situacoesConfrontos.map(adversario => `
       <option value="${adversario.id}">${adversario.nome}</option>
     `).join("");
 
+    // As chaves abaixo apontam pro dicionário (i18n.js); o texto é resolvido
+    // na hora de desenhar, já no idioma atual.
     const nomesMetricas = {
-      farm_por_minuto: ["Farm por minuto", " tropas/min"],
-      ouro_por_minuto: ["Ouro por minuto", " ouro/min"],
-      participacao_abates: ["Participação em abates", "%"],
-      visao_por_minuto: ["Visão por minuto", " pts/min"],
-      wards_controle: ["Sentinelas de controle", ""],
-      wards_destruidas: ["Sentinelas destruídas", ""],
-      acampamentos_inimigos: ["Acampamentos inimigos", ""],
-      caranguejos: ["Caranguejos", ""],
-      dano_campeoes_por_minuto: ["Dano a campeões/min", ""],
-      wards_colocadas: ["Sentinelas colocadas", ""],
+      farm_por_minuto: ["cj.metricaFarm", "cj.unidTropas"],
+      ouro_por_minuto: ["cj.metricaOuro", "cj.unidOuro"],
+      participacao_abates: ["cj.metricaAbates", "cj.unidPct"],
+      visao_por_minuto: ["cj.metricaVisao", "cj.unidVisao"],
+      wards_controle: ["cj.metricaWardsControle", ""],
+      wards_destruidas: ["cj.metricaWardsDestruidas", ""],
+      acampamentos_inimigos: ["cj.metricaAcampInimigos", ""],
+      caranguejos: ["cj.metricaCaranguejos", ""],
+      dano_campeoes_por_minuto: ["cj.metricaDano", ""],
+      wards_colocadas: ["cj.metricaWardsColocadas", ""],
     };
     const nomesObjetivos = {
-      dragoes: "Dragões",
-      baroes: "Barões",
-      arautos: "Arautos",
-      void_grubs: "Void Grubs",
-      torres: "Torres",
+      dragoes: "cj.objDragoes",
+      baroes: "cj.objBaroes",
+      arautos: "cj.objArautos",
+      void_grubs: "cj.objVoidGrubs",
+      torres: "cj.objTorres",
     };
 
     const renderSituacao = () => {
       const lado = seletorLado.value;
-      const labelLado = lado === "100" ? "Azul" : "Vermelho";
+      const labelLado = lado === "100" ? I18N.t("ch.ladoAzul") : I18N.t("ch.ladoVermelho");
       const baseLado = situacoesLado[lado];
       const idAdversario = seletorAdversario.value;
       const adversarioSelecionado = situacoesConfrontos.find(
@@ -239,32 +258,32 @@ async function carregar(){
 
       if (!situacao?.jogos) {
         $("#situacao-resumo").innerHTML =
-          `<span class="dado-vazio">Ainda não há amostra de partidas para o lado ${labelLado}.</span>`;
+          `<span class="dado-vazio">${I18N.t("cj.semAmostraLado", { lado: labelLado })}</span>`;
         $("#situacao-detalhes").innerHTML = "";
         return;
       }
 
-      let leitura = "Sem tendência consistente";
+      let leitura = I18N.t("cj.semTendencia");
       let classeLeitura = "situacao-status--neutro";
       if (situacaoConfronto?.jogos >= 5 && situacaoConfronto.win >= 55) {
-        leitura = "Tendência favorável";
+        leitura = I18N.t("cj.tendFav");
         classeLeitura = "situacao-status--bom";
       } else if (situacaoConfronto?.jogos >= 5 && situacaoConfronto.win <= 45) {
-        leitura = "Tendência desfavorável";
+        leitura = I18N.t("cj.tendDesfav");
         classeLeitura = "situacao-status--ruim";
       } else if (situacaoConfronto && situacaoConfronto.jogos < 5) {
-        leitura = "Amostra baixa";
+        leitura = I18N.t("cj.amostraBaixa2");
       }
 
       const detalheFonte = usandoFallback
-        ? `Sem partidas suficientes contra ${nomeAdversario} no lado ${labelLado}; exibindo os dados gerais deste lado.`
+        ? I18N.t("cj.fallbackConfronto", { adv: nomeAdversario, lado: labelLado })
         : situacaoConfronto
-          ? `Resultado observado em ${nomeAdversario} no lado ${labelLado}; ${situacaoConfronto.jogos < 5 ? "amostra baixa para classificar como counter." : "não é garantia de vantagem na partida."}`
-          : `Dados agregados de partidas no lado ${labelLado}.`;
+          ? I18N.t("cj.obsConfronto" + (situacaoConfronto.jogos < 5 ? "Baixa" : ""), { adv: nomeAdversario, lado: labelLado })
+          : I18N.t("cj.dadosLado", { lado: labelLado });
       $("#situacao-resumo").innerHTML = `
         <div class="situacao-status ${classeLeitura}">
-          <strong>${idAdversario ? leitura : "Visão geral do lado"}</strong>
-          <span>${situacao.win == null ? "--" : pct(situacao.win)} de vitórias · ${situacao.jogos} partidas</span>
+          <strong>${idAdversario ? leitura : I18N.t("cj.visaoLado")}</strong>
+          <span>${I18N.t("cj.winPartidas", { win: situacao.win == null ? "--" : pct(situacao.win), n: situacao.jogos })}</span>
         </div>
         <p>${detalheFonte}</p>
       `;
@@ -273,15 +292,15 @@ async function carregar(){
         .filter(([chave]) => nomesMetricas[chave])
         .map(([chave, valor]) => `
           <div class="situacao-metrica">
-            <span>${nomesMetricas[chave][0]}</span>
-            <strong>${numero(valor)}${nomesMetricas[chave][1]}</strong>
+            <span>${I18N.t(nomesMetricas[chave][0])}</span>
+            <strong>${numero(valor)}${nomesMetricas[chave][1] ? I18N.t(nomesMetricas[chave][1]) : ""}</strong>
           </div>
         `).join("");
       const objetivos = Object.entries(situacao.objetivos_por_partida || {})
         .filter(([chave]) => nomesObjetivos[chave])
         .map(([chave, valor]) => `
           <div class="situacao-metrica">
-            <span>${nomesObjetivos[chave]} por partida</span>
+            <span>${I18N.t(nomesObjetivos[chave])} ${I18N.t("cj.porPartida")}</span>
             <strong>${numero(valor, 2)}</strong>
           </div>
         `).join("");
@@ -289,24 +308,24 @@ async function carregar(){
       const paginasSituacionais = fonteRunas?.paginas_runas || [];
       $("#situacao-detalhes").innerHTML = `
         <div class="situacao-coluna">
-          <h3>Métricas médias</h3>
+          <h3>${I18N.t("cj.metricas")}</h3>
           <div class="situacao-metricas">
-            ${metricas || `<span class="dado-vazio">Sem métricas disponíveis.</span>`}
+            ${metricas || `<span class="dado-vazio">${I18N.t("cj.semMetricas")}</span>`}
             ${objetivos}
           </div>
         </div>
         <div class="situacao-coluna">
-          <h3>Builds observadas</h3>
+          <h3>${I18N.t("cj.buildsObs2")}</h3>
           ${fallbackBuild
-            ? `<small class="situacao-fallback">Usando a amostra geral do lado; sem build confiável neste confronto.</small>`
+            ? `<small class="situacao-fallback">${I18N.t("cj.fallbackBuild")}</small>`
             : ""}
           <div class="build-variacoes">
             ${buildsSituacionais.length
               ? buildsSituacionais.map((build, indice) => `
                 <article class="build-variacao">
                   <div class="build-variacao__titulo">
-                    <strong>${indice === 0 ? "Mais frequente" : "Alternativa"}</strong>
-                    <small>${build.jogos} partidas</small>
+                    <strong>${indice === 0 ? I18N.t("cj.maisFreq") : I18N.t("cj.alternativa", { n: indice })}</strong>
+                    <small>${I18N.t("cj.partidas", { n: build.jogos })}</small>
                   </div>
                   <div class="build-grid">
                     ${build.itens.map(item => `
@@ -318,23 +337,25 @@ async function carregar(){
                   </div>
                 </article>
               `).join("")
-              : `<span class="dado-vazio">Sem build suficiente para este contexto.</span>`}
+              : `<span class="dado-vazio">${I18N.t("cj.semBuildCtx")}</span>`}
           </div>
         </div>
         <div class="situacao-coluna">
-          <h3>Runas observadas</h3>
+          <h3>${I18N.t("cj.runasObs2")}</h3>
           ${fallbackRunas
-            ? `<small class="situacao-fallback">Usando a amostra geral do lado; sem runa confiável neste confronto.</small>`
+            ? `<small class="situacao-fallback">${I18N.t("cj.fallbackRunas")}</small>`
             : ""}
           ${paginasSituacionais.length
             ? paginasSituacionais.map(pagina => `
               <article class="pagina-runa">
-                <strong>${pagina.jogos} ${pagina.jogos === 1 ? "partida" : "partidas"}</strong>
+                <strong>${pagina.jogos === 1 ? I18N.t("cj.partida", { n: pagina.jogos }) : I18N.t("cj.partidas", { n: pagina.jogos })}</strong>
                 ${["Principal", "Secundária"].map(grupo => {
+                  // O grupo vem da API sempre em pt: só o rótulo é traduzido.
                   const runasGrupo = pagina.runas.filter(runa => runa.grupo === grupo);
+                  const rotuloGrupo = grupo === "Principal" ? I18N.t("cj.grupoPrincipal") : I18N.t("cj.grupoSecundaria");
                   return `
                     <div class="runa-grupo">
-                      <h4>${grupo}</h4>
+                      <h4>${rotuloGrupo}</h4>
                       <div class="runa-lista">
                         ${runasGrupo.map(runa => `
                           <div class="runa">
@@ -348,7 +369,7 @@ async function carregar(){
                 }).join("")}
               </article>
             `).join("")
-            : `<span class="dado-vazio">Sem página de runas suficiente para este contexto.</span>`}
+            : `<span class="dado-vazio">${I18N.t("cj.semRunaCtx")}</span>`}
         </div>
       `;
     };
@@ -374,12 +395,12 @@ async function carregar(){
           <section class="skill-order-panel" aria-label="Ordem mais comum de evolução">
             <div class="skill-order-panel__cabecalho">
               <div>
-                <h3>Ordem mais comum</h3>
-                <p>Sequência dos níveis 1 ao 18</p>
+                <h3>${I18N.t("cj.ordemComum")}</h3>
+                <p>${I18N.t("cj.seqNiveis")}</p>
               </div>
               ${ordem.length === 18
                 ? `<span class="skill-order-panel__amostra">
-                    ${c.amostra_habilidades} ${c.amostra_habilidades === 1 ? "partida" : "partidas"}
+                    ${c.amostra_habilidades === 1 ? I18N.t("cj.partida", { n: c.amostra_habilidades }) : I18N.t("cj.partidas", { n: c.amostra_habilidades })}
                   </span>`
                 : ""}
             </div>
@@ -388,24 +409,22 @@ async function carregar(){
                   <ol class="skill-ordem">
                     ${ordem.map((tecla, indice) => `
                       <li class="skill-nivel ${indice === 0 ? "ativo" : ""} ${tecla === "R" ? "skill-nivel--ultimate" : ""}">
-                        <span>Nível ${indice + 1}</span>
+                        <span>${I18N.t("cj.nivel", { n: indice + 1 })}</span>
                         <strong>${tecla}</strong>
                       </li>
                     `).join("")}
                   </ol>
                 </div>`
               : `<p class="skill-sem-dados">
-                  Ainda não há sequências completas coletadas. O coletor está
-                  configurado para recuperar timelines antigas gradualmente e
-                  adicionar as novas partidas de alto elo.
+                  ${I18N.t("cj.semSequencias")}
                 </p>`}
           </section>
         </div>
       `;
     }
     $("#fonte-habilidades").textContent = c.partidas_habilidades
-      ? `${c.partidas_habilidades} sequências completas observadas em partidas encontradas por jogadores Challenger, Grão-Mestre e Mestre.`
-      : "Dados observados em partidas ranqueadas de alto elo; a amostra começa a aparecer após a coleta.";
+      ? I18N.t("cj.fonteHab", { n: c.partidas_habilidades })
+      : I18N.t("cj.fonteHabSem");
 
     if(c.clear){
       $("#clear").innerHTML =
@@ -415,7 +434,7 @@ async function carregar(){
             <span class="clear-step__numero">${indice + 1}</span>
             <img class="clear-step__imagem" src="${camp.imagem}" alt="">
             <div>
-              <strong>${nomeAcampamento(camp.nome)}</strong>
+              <strong>${I18N.nomeAcampamento(camp.nome)}</strong>
               <small>${camp.tempo}</small>
             </div>
           </div>
@@ -431,21 +450,21 @@ async function carregar(){
               <div class="matchup__conteudo">
                 <strong>${matchup.nome}</strong>
                 <small>
-                  ${pct(matchup.win)} em ${matchup.jogos} partidas
-                  <span title="Parcela dos confrontos registrados deste campeão">· ${numero(matchup.presenca)}% dos confrontos</span>
+                  ${pct(matchup.win)} ${I18N.t("cj.emPartidas", { n: matchup.jogos })}
+                  <span title="Parcela dos confrontos registrados deste campeão">· ${numero(matchup.presenca)}${I18N.t("cj.dosConfrontos")}</span>
                 </small>
-                <span class="matchup__amostra">${matchup.confianca}</span>
+                <span class="matchup__amostra">${seloConfianca(matchup)}</span>
               </div>
             </div>`
           ).join("")
-        : `<span class="dado-vazio">Sem confrontos suficientes nas partidas coletadas.</span>`;
+        : `<span class="dado-vazio">${I18N.t("cj.semConfrontos")}</span>`;
     };
 
     renderMatchups("#forte", c.forte);
     renderMatchups("#fraco", c.fraco);
     const textoFonte = c.fonte_matchups === "dados"
-      ? "Win rate do confronto · frequência usada como desempate"
-      : "Nenhum confronto com pelo menos 3 partidas";
+      ? I18N.t("cj.fonteMatchups")
+      : I18N.t("cj.semMatchups");
     $("#fonte-forte").textContent = textoFonte;
     $("#fonte-fraco").textContent = textoFonte;
     carregarMapa();
@@ -456,7 +475,7 @@ async function carregar(){
 
     document.querySelector("main").innerHTML = `
       <div class="erro">
-        Falha ao carregar o campeão.
+        ${I18N.t("cj.falha")}
       </div>
     `;
   }
@@ -483,16 +502,18 @@ async function carregarMapa(){
 
     if(!dadosMapa.partidas){
       estado.textContent =
-        "Ainda não há timelines coletadas para este campeão. O coletor começará a preencher o mapa nas próximas execuções.";
+        I18N.t("cj.semTimelines");
     }else{
       estado.textContent =
-        `${dadosMapa.partidas} partidas com posições · ` +
-        `${dadosMapa.amostras.toLocaleString("pt-BR")} posições amostradas · ` +
-        `${dadosMapa.total_abates} abates com participação.`;
+        I18N.t("cj.mapaEstado", {
+          n: dadosMapa.partidas,
+          m: dadosMapa.amostras.toLocaleString(I18N.locale),
+          k: dadosMapa.total_abates,
+        });
     }
   }catch(error){
     console.error("Mapa de presença:", error);
-    estado.textContent = "Não foi possível carregar os dados do mapa.";
+    estado.textContent = I18N.t("cj.mapaFalha");
   }
 }
 
@@ -508,18 +529,8 @@ function atualizarMapa(){
     const intensidade = Math.max(0.18, ponto.peso / maximo);
     return `<span class="mapa-ponto ${camadaMapa === "abates" ? "mapa-ponto--abate" : ""}"
       style="left:${ponto.x}%;top:${ponto.y}%;--intensidade:${intensidade}"
-      title="${ponto.peso} ocorrências"></span>`;
+      title="${ponto.peso} ${I18N.t("cj.ocorrencias")}"></span>`;
   }).join("");
-}
-
-function nomeAcampamento(nome) {
-  return ({
-    Red: "Rubrivira",
-    Blue: "Azuporã",
-    Gromp: "Grompe",
-    Krugs: "Krugues",
-    Raptores: "Acuâminas",
-  })[nome] || nome;
 }
 
 document.querySelectorAll(".mapa-abas button").forEach(botao => {
@@ -529,5 +540,11 @@ document.querySelectorAll(".mapa-abas button").forEach(botao => {
     atualizarMapa();
   });
 });
+
+// Troca de idioma nesta página: recarrega (leve). A página do campeão liga
+// ouvintes aos seletores de lado/adversário dentro de carregar() e recria
+// as opções do seletor — redesenhar tudo sem recarregar duplicaria esses
+// ouvintes. O ?lang= já está na URL, então o reload volta no novo idioma.
+document.addEventListener("junglegg:lang", () => location.reload());
 
 carregar();
