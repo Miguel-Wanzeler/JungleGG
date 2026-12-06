@@ -17,12 +17,14 @@ Como rodar (dentro da pasta backend, com o ambiente virtual ativo):
 
 Pode rodar várias vezes: partidas já contadas são guardadas em
 data/partidas_vistas.txt e nunca entram duas vezes. Timelines já processadas são
-registradas em data/timelines_vistas.txt; recomendações e dados situacionais têm
-marcadores separados em data/recomendacoes_vistas.txt e
-data/situacoes_vistas.txt. Até 20 partidas antigas por rodada são analisadas.
-Ordens antigas são recuperadas em lotes separados de até 20 timelines por execução,
-sem duplicar as estatísticas do mapa. Dados situacionais antigos também são
-recuperados em lotes de até 20 partidas, sem recontar os resultados gerais.
+registradas em data/timelines_vistas.txt; recomendações, dados situacionais e
+pathing real têm marcadores separados em data/recomendacoes_vistas.txt,
+data/situacoes_vistas.txt e data/pathing_vistas.txt. Até 20 partidas antigas
+por rodada são analisadas. Ordens antigas são recuperadas em lotes separados
+de até 20 timelines por execução, sem duplicar as estatísticas do mapa. Dados
+situacionais antigos também são recuperados em lotes de até 20 partidas, sem
+recontar os resultados gerais. O pathing dos primeiros minutos é recuperado em
+lotes de até 40 partidas antigas por execução, sem recontar outras estatísticas.
 """
 import json
 import os
@@ -52,6 +54,10 @@ LIMITE_COORDENADA_MAPA = 15000
 MAX_TIMELINES_RETROATIVAS = 20  # limita chamadas extras por execução do coletor
 MAX_HABILIDADES_RETROATIVAS = 20  # recupera ordens sem reprocessar mapas
 MAX_SITUACOES_RETROATIVAS = 20  # cria dados por lado e matchup em lotes
+MAX_PATHING_RETROATIVO = 40  # recupera o pathing antigo sem recontar o restante
+PATHING_LIMITE_MS = 390000  # primeiros 6:30 da partida
+PATHING_RAIO_CAMPO = 1800  # distância máxima ao centro do campo observado
+PATHING_BUCKET_TEMPO_MS = 15000  # histograma somável para calcular a mediana
 
 # Pasta dos dados: por padrao backend/data. No Railway, DADOS_DIR aponta para
 # o Volume (ex.: /app/backend/data) para os dados sobreviverem aos redeploys.
@@ -60,7 +66,7 @@ PASTA_DADOS = Path(os.environ.get("DADOS_DIR") or Path(__file__).resolve().paren
 # A semente fica em data_seed (nunca sob o ponto de montagem do Volume,
 # que esconde os arquivos da imagem naquele caminho).
 PASTA_SEMENTE = Path(__file__).resolve().parent / "data_seed"
-ARQUIVOS_VISTOS = ["partidas_vistas.txt", "timelines_vistas.txt", "recomendacoes_vistas.txt", "habilidades_vistas.txt", "situacoes_vistas.txt"]
+ARQUIVOS_VISTOS = ["partidas_vistas.txt", "timelines_vistas.txt", "recomendacoes_vistas.txt", "habilidades_vistas.txt", "situacoes_vistas.txt", "pathing_vistas.txt"]
 
 def _garantir_dados():
     """Se a pasta de dados (ex.: Volume) estiver vazia, copia a semente do repo."""
@@ -81,6 +87,7 @@ ARQ_TIMELINES = PASTA_DADOS / "timelines_vistas.txt"
 ARQ_RECOMENDACOES = PASTA_DADOS / "recomendacoes_vistas.txt"
 ARQ_HABILIDADES = PASTA_DADOS / "habilidades_vistas.txt"
 ARQ_SITUACOES = PASTA_DADOS / "situacoes_vistas.txt"
+ARQ_PATHING = PASTA_DADOS / "pathing_vistas.txt"
 
 
 class ChaveInvalida(Exception):
@@ -166,7 +173,7 @@ def _ler_lista(caminho):
     return set(caminho.read_text(encoding="utf-8").split()) if caminho.exists() else set()
 
 
-def _mesclar_semente(stats, vistas, timelines, recomendacoes, habilidades, situacoes):
+def _mesclar_semente(stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing):
     """Se a semente do repo tiver mais partidas que os dados atuais, soma os dois.
 
     Acontece quando o Volume ja tem dados novos (coletados depois do deploy) e
@@ -178,10 +185,10 @@ def _mesclar_semente(stats, vistas, timelines, recomendacoes, habilidades, situa
     """
     semente_stats = PASTA_SEMENTE / "estatisticas.json"
     if not semente_stats.exists():
-        return stats, vistas, timelines, recomendacoes, habilidades, situacoes
+        return stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing
     dados_semente = json.loads(semente_stats.read_text(encoding="utf-8"))
     if dados_semente.get("partidas", 0) <= stats.get("partidas", 0):
-        return stats, vistas, timelines, recomendacoes, habilidades, situacoes
+        return stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing
     vistas_semente = _ler_lista(PASTA_SEMENTE / "partidas_vistas.txt")
     sobreposicao = len(vistas & vistas_semente)
     total_base = stats.get("partidas", 0)
@@ -195,12 +202,13 @@ def _mesclar_semente(stats, vistas, timelines, recomendacoes, habilidades, situa
     recomendacoes |= _ler_lista(PASTA_SEMENTE / "recomendacoes_vistas.txt")
     habilidades |= _ler_lista(PASTA_SEMENTE / "habilidades_vistas.txt")
     situacoes |= _ler_lista(PASTA_SEMENTE / "situacoes_vistas.txt")
+    pathing |= _ler_lista(PASTA_SEMENTE / "pathing_vistas.txt")
     print(
         f"[coleta] Semente mesclada: +{dados_semente.get('partidas', 0) - sobreposicao} partidas "
         f"(sobreposicao: {sobreposicao}) — total {stats['partidas']}",
         flush=True,
     )
-    return stats, vistas, timelines, recomendacoes, habilidades, situacoes
+    return stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing
 
 
 def carregar():
@@ -222,16 +230,30 @@ def carregar():
     situacoes = set(stats.get("situacoes_vistas", []))
     if ARQ_SITUACOES.exists():
         situacoes.update(ARQ_SITUACOES.read_text(encoding="utf-8").split())
-    stats, vistas, timelines, recomendacoes, habilidades, situacoes = _mesclar_semente(
-        stats, vistas, timelines, recomendacoes, habilidades, situacoes
+    # Volume antigo não tem pathing_vistas.txt: começa vazio e o backfill
+    # gradual preenche o marcador sem precisar migrar os dados na mão.
+    pathing = set(stats.get("pathing_vistas", []))
+    if ARQ_PATHING.exists():
+        pathing.update(ARQ_PATHING.read_text(encoding="utf-8").split())
+    (
+        stats,
+        vistas,
+        timelines,
+        recomendacoes,
+        habilidades,
+        situacoes,
+        pathing,
+    ) = _mesclar_semente(
+        stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing
     )
-    return stats, vistas, timelines, recomendacoes, habilidades, situacoes
+    return stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing
 
 
-def salvar(stats, vistas, timelines, recomendacoes, habilidades, situacoes):
+def salvar(stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing):
     PASTA_DADOS.mkdir(exist_ok=True)
     stats["atualizado"] = datetime.now().isoformat(timespec="seconds")
     stats["situacoes_vistas"] = sorted(situacoes)
+    stats["pathing_vistas"] = sorted(pathing)
     stats["itens_10_min_vistas"] = sorted(set(stats.get("itens_10_min_vistas", [])))
     # Escreve num arquivo temporário e troca no fim: se travar no meio, o arquivo bom não corrompe
     temporario = ARQ_STATS.with_suffix(".tmp")
@@ -249,6 +271,10 @@ def salvar(stats, vistas, timelines, recomendacoes, habilidades, situacoes):
     )
     ARQ_SITUACOES.write_text(
         "\n".join(sorted(situacoes)),
+        encoding="utf-8",
+    )
+    ARQ_PATHING.write_text(
+        "\n".join(sorted(pathing)),
         encoding="utf-8",
     )
 
@@ -306,6 +332,160 @@ def _adicionar_celula(contagens, posicao):
     chave = f"{celula_x},{celula_y}"
     contagens[chave] = contagens.get(chave, 0) + 1
     return True
+
+
+CENTROS_CAMPOS_AZUL = {
+    "Gromp": (2100, 8400),
+    "Blue": (3800, 7800),
+    "Lobos": (5200, 6500),
+    "Raptores": (6800, 5300),
+    "Red": (7900, 4100),
+    "Krugs": (8500, 2700),
+}
+
+
+def _campo_mais_proximo(posicao, team_id):
+    """Campo do próprio lado mais próximo da posição, dentro do raio aceito."""
+    if not isinstance(posicao, dict) or team_id not in (100, 200):
+        return None
+    x = posicao.get("x")
+    y = posicao.get("y")
+    if not isinstance(x, (int, float)) or not isinstance(y, (int, float)):
+        return None
+    if isinstance(x, bool) or isinstance(y, bool):
+        return None
+
+    melhor_campo = None
+    melhor_distancia2 = None
+    for nome, (centro_x, centro_y) in CENTROS_CAMPOS_AZUL.items():
+        if team_id == 200:
+            centro_x = LIMITE_COORDENADA_MAPA - centro_x
+            centro_y = LIMITE_COORDENADA_MAPA - centro_y
+        distancia2 = (x - centro_x) ** 2 + (y - centro_y) ** 2
+        if melhor_distancia2 is None or distancia2 < melhor_distancia2:
+            melhor_campo = nome
+            melhor_distancia2 = distancia2
+    if melhor_distancia2 is None or melhor_distancia2 > PATHING_RAIO_CAMPO ** 2:
+        return None
+    return melhor_campo
+
+
+def _extrair_rota_pathing(participante, frames):
+    """Extrai os campos observados no início da timeline de um jungler.
+
+    A timeline traz snapshots espaçados (normalmente de minuto em minuto),
+    não a posição contínua. Por isso só registramos um campo quando o farm
+    da selva aumentou desde o snapshot anterior e o jungler está perto do
+    centro desse campo. Não inferimos campos intermediários: se dois campos
+    foram feitos entre snapshots, a sequência pode ficar parcial.
+    """
+    participant_id = participante.get("participantId")
+    team_id = participante.get("teamId")
+    if participant_id is None or team_id not in (100, 200):
+        return []
+
+    rota = []
+    campos_vistos = set()
+    farm_selva_anterior = None
+    for frame in frames:
+        timestamp = frame.get("timestamp", 0)
+        if not isinstance(timestamp, (int, float)) or timestamp > PATHING_LIMITE_MS:
+            continue
+        participant_frames = frame.get("participantFrames", {})
+        participant_frame = (
+            participant_frames.get(str(participant_id))
+            or participant_frames.get(participant_id)
+            or {}
+        )
+        farm_selva = participant_frame.get("jungleMinionsKilled")
+        if not isinstance(farm_selva, (int, float)) or isinstance(farm_selva, bool):
+            continue
+
+        aumentou = (
+            farm_selva > 0
+            if farm_selva_anterior is None
+            else farm_selva > farm_selva_anterior
+        )
+        farm_selva_anterior = farm_selva
+        if not aumentou:
+            continue
+
+        campo = _campo_mais_proximo(participant_frame.get("position"), team_id)
+        if campo and campo not in campos_vistos:
+            campos_vistos.add(campo)
+            rota.append((campo, int(timestamp)))
+
+    return rota if len(rota) >= 3 else []
+
+
+def processar_pathing(partida, timeline, stats, ids_campeao):
+    """Agrega rotas iniciais observadas por campeão e lado.
+
+    O formato é só contagens e histogramas, então a mescla da semente pode
+    somar dois conjuntos sem guardar tempos brutos ilimitados:
+    campeoes[id].pathing_real[lado] = {amostras, rotas: {sequência: {...}}}.
+    """
+    info = partida.get("info", {})
+    if (
+        info.get("queueId") != ID_FILA
+        or info.get("gameEndedInEarlySurrender")
+        or info.get("gameDuration", 0) < 300
+    ):
+        return 0
+
+    frames = sorted(
+        timeline.get("info", {}).get("frames", []),
+        key=lambda frame: frame.get("timestamp", 0),
+    )
+    processados = 0
+    for participante in info.get("participants", []):
+        if participante.get("teamPosition") != "JUNGLE":
+            continue
+        campeao = ids_campeao.get(participante.get("championId"))
+        team_id = participante.get("teamId")
+        if not campeao or team_id not in (100, 200):
+            continue
+
+        rota = _extrair_rota_pathing(participante, frames)
+        if len(rota) < 3:
+            continue
+
+        estatistica = stats["campeoes"].setdefault(
+            campeao,
+            {"jogos": 0, "vitorias": 0, "bans": 0, "kills": 0, "mortes": 0,
+             "assistencias": 0, "confrontos": {}},
+        )
+        pathing = estatistica.setdefault("pathing_real", {})
+        lado = pathing.setdefault(str(team_id), {"amostras": 0, "rotas": {}})
+        lado["amostras"] = lado.get("amostras", 0) + 1
+
+        chave_rota = ">".join(nome for nome, _ in rota)
+        registro = lado.setdefault("rotas", {}).setdefault(
+            chave_rota,
+            {"jogos": 0, "vitorias": 0, "tempos": {}},
+        )
+        registro["jogos"] = registro.get("jogos", 0) + 1
+        registro["vitorias"] = registro.get("vitorias", 0) + (
+            1 if participante.get("win") else 0
+        )
+        tempos = registro.setdefault("tempos", {})
+        for nome, tempo_ms in rota:
+            bucket = str((tempo_ms // PATHING_BUCKET_TEMPO_MS) * PATHING_BUCKET_TEMPO_MS)
+            histograma = tempos.setdefault(nome, {})
+            histograma[bucket] = histograma.get(bucket, 0) + 1
+        processados += 1
+    return processados
+
+
+def processar_pathing_uma_vez(
+    id_partida, partida, timeline, stats, ids_campeao, pathing_vistas
+):
+    """Processa o pathing de uma partida no máximo uma vez."""
+    if id_partida in pathing_vistas:
+        return 0
+    processados = processar_pathing(partida, timeline, stats, ids_campeao)
+    pathing_vistas.add(id_partida)
+    return processados
 
 
 def processar_ordens_habilidades(partida, timeline, stats, ids_campeao):
@@ -753,6 +933,7 @@ def main():
         recomendacoes,
         habilidades_vistas,
         situacoes_vistas,
+        pathing_vistas,
     ) = carregar()
     print(f"Já coletadas: {stats['partidas']} partidas. Meta desta rodada: até {limite} novas.")
 
@@ -787,6 +968,14 @@ def main():
                             stats,
                             ids_campeao,
                         )
+                        processar_pathing_uma_vez(
+                            id_partida,
+                            partida,
+                            timeline,
+                            stats,
+                            ids_campeao,
+                            pathing_vistas,
+                        )
                         timelines.add(id_partida)
                         habilidades_vistas.add(id_partida)
                         stats.setdefault("itens_10_min_vistas", []).append(id_partida)
@@ -799,9 +988,11 @@ def main():
                     timelines.add(id_partida)
                     recomendacoes.add(id_partida)
                     situacoes_vistas.add(id_partida)
+                    pathing_vistas.add(id_partida)
             else:
                 timelines.add(id_partida)
                 recomendacoes.add(id_partida)
+                pathing_vistas.add(id_partida)
             if n % SALVAR_A_CADA == 0:
                 salvar(
                     stats,
@@ -810,6 +1001,7 @@ def main():
                     recomendacoes,
                     habilidades_vistas,
                     situacoes_vistas,
+                    pathing_vistas,
                 )
                 print(f"  {n}/{len(novos)} baixadas, total contado: {stats['partidas']}")
 
@@ -842,6 +1034,14 @@ def main():
                 )
                 if timeline:
                     amostras = processar_timeline(partida, timeline, stats, ids_campeao)
+                    processar_pathing_uma_vez(
+                        id_partida,
+                        partida,
+                        timeline,
+                        stats,
+                        ids_campeao,
+                        pathing_vistas,
+                    )
                     print(f"  timeline antiga {id_partida}: {amostras} posições de jungle")
                     habilidades_vistas.add(id_partida)
                     stats.setdefault("itens_10_min_vistas", []).append(id_partida)
@@ -877,6 +1077,14 @@ def main():
                 stats,
                 ids_campeao,
             )
+            processar_pathing_uma_vez(
+                id_partida,
+                partida,
+                timeline,
+                stats,
+                ids_campeao,
+                pathing_vistas,
+            )
             habilidades_vistas.add(id_partida)
             print(f"  ordens antigas {id_partida}: {ordens}")
 
@@ -898,8 +1106,48 @@ def main():
                     stats,
                     ids_campeao,
                 )
+                processar_pathing_uma_vez(
+                    id_partida,
+                    partida,
+                    timeline,
+                    stats,
+                    ids_campeao,
+                    pathing_vistas,
+                )
                 stats.setdefault("itens_10_min_vistas", []).append(id_partida)
                 print(f"  patch inicial antigo {id_partida}: {processados} compras")
+
+        # Recupera só o pathing das timelines antigas, sem recontar mapa,
+        # builds, situações ou resultados gerais já agregados.
+        pendentes_pathing = sorted(
+            (vistas - pathing_vistas) - set(novos)
+        )[:MAX_PATHING_RETROATIVO]
+        if pendentes_pathing:
+            print(
+                "Recuperando pathing real de partidas antigas: "
+                f"{len(pendentes_pathing)} nesta execução..."
+            )
+        for id_partida in pendentes_pathing:
+            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{id_partida}")
+            if not partida:
+                print(f"  partida indisponível para pathing: {id_partida}")
+                continue
+            timeline = pegar(
+                cliente,
+                f"{REGIAO}/lol/match/v5/matches/{id_partida}/timeline",
+            )
+            if not timeline:
+                print(f"  timeline indisponível para pathing: {id_partida}")
+                continue
+            rotas = processar_pathing_uma_vez(
+                id_partida,
+                partida,
+                timeline,
+                stats,
+                ids_campeao,
+                pathing_vistas,
+            )
+            print(f"  pathing antigo {id_partida}: {rotas} rotas observadas")
 
         pendentes_situacoes = sorted(
             (vistas - situacoes_vistas) - set(novos)
@@ -924,6 +1172,7 @@ def main():
             recomendacoes,
             habilidades_vistas,
             situacoes_vistas,
+            pathing_vistas,
         )
     except KeyboardInterrupt:
         print("\nInterrompido. Salvando o que já foi coletado...")
@@ -937,6 +1186,7 @@ def main():
             recomendacoes,
             habilidades_vistas,
             situacoes_vistas,
+            pathing_vistas,
         )  # salva sempre, mesmo se deu erro
         cliente.close()
 

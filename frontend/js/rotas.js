@@ -41,6 +41,17 @@ let requisicaoRotasPopulares = 0;
 let ladoSelecionado = "blue";
 let imagemMapa = "";
 let passosAtuais = [];
+let campeaoAtual = null;
+let rotaAtual = null;
+let pontosAtuais = [];
+let animacaoTempoMs = 0;
+let animacaoDuracaoMs = 0;
+let animacaoTocando = false;
+let animacaoFrame = null;
+let animacaoUltimoTimestamp = null;
+let animacaoUltimoPassoReduzido = 0;
+const VELOCIDADE_ANIMACAO = 30; // 30s de jogo por segundo real
+const movimentoReduzido = window.matchMedia("(prefers-reduced-motion: reduce)");
 let rotasPopulares = [];
 let carregandoRotasPopulares = false;
 const campoBusca = $("#busca-rota");
@@ -100,6 +111,43 @@ async function obterImagemMapa(id) {
   return imagemMapa;
 }
 
+
+function tempoPassoMs(passo) {
+  if (Number.isFinite(passo?.tempo_ms)) return passo.tempo_ms;
+  const partes = String(passo?.tempo || "0:00").split(":").map(Number);
+  if (partes.length !== 2 || partes.some((parte) => !Number.isFinite(parte))) return 0;
+  return (partes[0] * 60 + partes[1]) * 1000;
+}
+
+function formatarTempoMs(tempoMs) {
+  const segundos = Math.max(Math.round(tempoMs / 1000), 0);
+  return `${Math.floor(segundos / 60)}:${String(segundos % 60).padStart(2, "0")}`;
+}
+
+function obterRotaSelecionada(campeao) {
+  const ladoChave = ladoSelecionado === "red" ? "200" : "100";
+  const real = campeao?.pathing_real?.[ladoChave];
+  const rota = real?.rota_principal;
+  if (real?.utilizavel && rota?.passos?.length >= 3) {
+    return {
+      passos: rota.passos,
+      fonte: "real",
+      amostras: real.amostras || 0,
+      rota,
+    };
+  }
+  return {
+    passos: ordenarPassosPorLado(campeao?.clear || []),
+    fonte: "padrao",
+    amostras: real?.amostras || 0,
+    rota: null,
+  };
+}
+
+function obterPassosPopulares(campeao) {
+  return obterRotaSelecionada(campeao).passos;
+}
+
 const ORDEM_LADO_AZUL = ["Red", "Krugs", "Raptores", "Lobos", "Blue", "Gromp"];
 const ORDEM_LADO_VERMELHO = ["Blue", "Gromp", "Lobos", "Raptores", "Red", "Krugs"];
 
@@ -118,7 +166,7 @@ function ordenarPassosPorLado(passos) {
 }
 
 function obterCoordenadas(passos) {
-  return ordenarPassosPorLado(passos).map((passo, indice) => {
+  return passos.map((passo, indice) => {
     const [xOriginal, yOriginal] = POSICOES_ACAMPAMENTOS[passo.nome] || [50, 50];
     const x = ladoSelecionado === "red" ? 100 - xOriginal : xOriginal;
     const y = ladoSelecionado === "red" ? 100 - yOriginal : yOriginal;
@@ -126,14 +174,21 @@ function obterCoordenadas(passos) {
   });
 }
 
+function pontoBase() {
+  return ladoSelecionado === "red" ? { x: 93, y: 7 } : { x: 7, y: 93 };
+}
+
 function desenharMapa(passos) {
   const pontos = obterCoordenadas(passos);
+  pontosAtuais = pontos;
+  const base = pontoBase();
   $("#rota-caminho").setAttribute(
     "points",
-    pontos.map(({ x, y }) => `${x},${y}`).join(" "),
+    [base, ...pontos].map(({ x, y }) => `${x},${y}`).join(" "),
   );
   $("#rota-marcadores").innerHTML = pontos.map(({ x, y, indice, passo }) => `
-    <span class="rota-mapa__marcador"
+    <span class="rota-mapa__marcador rota-mapa__marcador--futuro"
+          data-indice="${indice}"
           style="left:${x}%;top:${y}%"
           title="${indice + 1}. ${escapar(I18N.nomeAcampamentoReal(passo.nome))} — ${escapar(passo.tempo)}"
           aria-label="${indice + 1}. ${escapar(I18N.nomeAcampamentoReal(passo.nome))}, ${escapar(passo.tempo)}">
@@ -145,13 +200,180 @@ function desenharMapa(passos) {
 }
 
 function desenharPassos(passos) {
-  $("#rota-passos").innerHTML = ordenarPassosPorLado(passos).map((passo, indice) => `
+  $("#rota-passos").innerHTML = passos.map((passo, indice) => `
     <article class="rota-passo">
       <span class="rota-passo__numero">${indice + 1}</span>
       <img src="${escapar(passo.imagem)}" alt="" loading="lazy">
       <strong>${escapar(I18N.nomeAcampamentoReal(passo.nome))}</strong>
       <small>${escapar(passo.tempo)}</small>
     </article>`).join("");
+}
+
+
+function pontosAnimacao() {
+  return [
+    { ...pontoBase(), tempoMs: 0 },
+    ...pontosAtuais.map((ponto) => ({
+      x: ponto.x,
+      y: ponto.y,
+      tempoMs: tempoPassoMs(ponto.passo),
+    })),
+  ];
+}
+
+function posicaoAnimacao(tempoMs) {
+  const pontos = pontosAnimacao();
+  if (!pontos.length) return { x: 50, y: 50 };
+  if (tempoMs <= pontos[0].tempoMs) return pontos[0];
+  for (let indice = 1; indice < pontos.length; indice += 1) {
+    const anterior = pontos[indice - 1];
+    const atual = pontos[indice];
+    if (tempoMs <= atual.tempoMs) {
+      const duracao = Math.max(atual.tempoMs - anterior.tempoMs, 1);
+      const proporcao = Math.min(
+        Math.max((tempoMs - anterior.tempoMs) / duracao, 0),
+        1,
+      );
+      return {
+        x: anterior.x + (atual.x - anterior.x) * proporcao,
+        y: anterior.y + (atual.y - anterior.y) * proporcao,
+      };
+    }
+  }
+  return pontos[pontos.length - 1];
+}
+
+function atualizarBotaoAnimacao() {
+  const botao = $("#rota-play");
+  botao.textContent = animacaoTocando ? "❚❚" : "▶";
+  botao.setAttribute("aria-pressed", String(animacaoTocando));
+  const rotulo = I18N.t(animacaoTocando ? "rj.pause" : "rj.play");
+  botao.setAttribute("aria-label", rotulo);
+  botao.title = rotulo;
+  $("#rota-tempo").setAttribute("aria-label", I18N.t("rj.tempoRota"));
+}
+
+function pararAnimacao() {
+  animacaoTocando = false;
+  animacaoUltimoTimestamp = null;
+  if (animacaoFrame !== null) cancelAnimationFrame(animacaoFrame);
+  animacaoFrame = null;
+  atualizarBotaoAnimacao();
+}
+
+function atualizarAnimacao(tempoMs) {
+  animacaoTempoMs = Math.min(Math.max(tempoMs, 0), animacaoDuracaoMs);
+  const slider = $("#rota-tempo");
+  slider.max = String(animacaoDuracaoMs);
+  slider.value = String(Math.round(animacaoTempoMs));
+  $("#rota-tempo-atual").textContent = formatarTempoMs(animacaoTempoMs);
+
+  const posicao = posicaoAnimacao(animacaoTempoMs);
+  const marcadorCampeao = $("#rota-campeao-marcador");
+  marcadorCampeao.style.left = `${posicao.x}%`;
+  marcadorCampeao.style.top = `${posicao.y}%`;
+
+  const pontos = pontosAnimacao();
+  const concluidos = pontos.filter((ponto) => ponto.tempoMs <= animacaoTempoMs);
+  const ultimoConcluido = concluidos[concluidos.length - 1];
+  const pontosProgresso = [...concluidos];
+  if (
+    !ultimoConcluido ||
+    Math.abs(ultimoConcluido.x - posicao.x) > 0.01 ||
+    Math.abs(ultimoConcluido.y - posicao.y) > 0.01
+  ) {
+    pontosProgresso.push(posicao);
+  }
+  $("#rota-progresso").setAttribute(
+    "points",
+    pontosProgresso.map(({ x, y }) => `${x},${y}`).join(" "),
+  );
+
+  const temposPassos = pontosAtuais.map((ponto) => tempoPassoMs(ponto.passo));
+  const indiceAtivo = temposPassos.findIndex(
+    (tempoPasso) => animacaoTempoMs < tempoPasso,
+  );
+  document.querySelectorAll(".rota-mapa__marcador").forEach((marcador) => {
+    const indice = Number(marcador.dataset.indice);
+    const concluido = animacaoTempoMs >= temposPassos[indice];
+    const ativo = !concluido && indice === indiceAtivo;
+    marcador.classList.toggle("rota-mapa__marcador--concluido", concluido);
+    marcador.classList.toggle("rota-mapa__marcador--ativo", ativo);
+    marcador.classList.toggle("rota-mapa__marcador--futuro", !concluido && !ativo);
+  });
+}
+
+function quadroAnimacao(timestamp) {
+  if (!animacaoTocando) return;
+  if (animacaoUltimoTimestamp === null) {
+    animacaoUltimoTimestamp = timestamp;
+    animacaoUltimoPassoReduzido = timestamp;
+  }
+  const deltaRealMs = timestamp - animacaoUltimoTimestamp;
+  animacaoUltimoTimestamp = timestamp;
+
+  if (movimentoReduzido.matches) {
+    // Sem movimento contínuo: avança em passos discretos de 15s de jogo.
+    if (timestamp - animacaoUltimoPassoReduzido >= 600) {
+      atualizarAnimacao(animacaoTempoMs + 15000);
+      animacaoUltimoPassoReduzido = timestamp;
+    }
+  } else {
+    atualizarAnimacao(animacaoTempoMs + deltaRealMs * VELOCIDADE_ANIMACAO);
+  }
+
+  if (animacaoTempoMs >= animacaoDuracaoMs) {
+    pararAnimacao();
+    return;
+  }
+  animacaoFrame = requestAnimationFrame(quadroAnimacao);
+}
+
+function alternarAnimacao() {
+  if (animacaoTocando) {
+    pararAnimacao();
+    return;
+  }
+  if (animacaoTempoMs >= animacaoDuracaoMs) atualizarAnimacao(0);
+  animacaoTocando = true;
+  animacaoUltimoTimestamp = null;
+  atualizarBotaoAnimacao();
+  animacaoFrame = requestAnimationFrame(quadroAnimacao);
+}
+
+function reiniciarAnimacao(passos) {
+  pararAnimacao();
+  const ultimoTempo = passos.length
+    ? Math.max(...passos.map((passo) => tempoPassoMs(passo)))
+    : 0;
+  animacaoDuracaoMs = Math.max(ultimoTempo + 15000, 60000);
+  atualizarAnimacao(0);
+  atualizarBotaoAnimacao();
+}
+
+function desenharRotaAtual() {
+  if (!campeaoAtual) return;
+  rotaAtual = obterRotaSelecionada(campeaoAtual);
+  passosAtuais = rotaAtual.passos;
+  desenharMapa(passosAtuais);
+  desenharPassos(passosAtuais);
+
+  const ehReal = rotaAtual.fonte === "real";
+  $("#rota-fonte").textContent = ehReal
+    ? I18N.t("rj.pathingReal", {
+        n: rotaAtual.amostras,
+        freq: I18N.num(rotaAtual.rota.frequencia),
+        win: I18N.num(rotaAtual.rota.win),
+      })
+    : I18N.t("rj.pathingPadrao", { n: rotaAtual.amostras });
+  $("#rota-sequencia-titulo").textContent = I18N.t(
+    ehReal ? "rt.ordemObservada" : "rt.ordemSugerida",
+  );
+  $("#rota-sequencia-tempos").textContent = I18N.t(
+    ehReal ? "rt.temposMedianos" : "rt.acampTempo",
+  );
+  $("#rota-aviso").textContent = I18N.t(ehReal ? "rj.avisoReal" : "rt.aviso");
+  reiniciarAnimacao(passosAtuais);
 }
 
 function desenharItensCampeao(campeao) {
@@ -191,7 +413,7 @@ function desenharRotasPopulares() {
           <strong>${escapar(campeao.nome)}</strong>
         </span>
         <span class="rota-popular__passos" aria-label="Ordem dos acampamentos">
-          ${ordenarPassosPorLado(campeao.clear).map((passo, indice) => `
+          ${obterPassosPopulares(campeao).map((passo, indice) => `
             ${indice ? '<span class="rota-popular__seta" aria-hidden="true">›</span>' : ""}
             <img src="${escapar(passo.imagem)}" alt="${escapar(I18N.nomeAcampamentoReal(passo.nome))}"
                  title="${escapar(I18N.nomeAcampamentoReal(passo.nome))}" loading="lazy">`).join("")}
@@ -254,7 +476,13 @@ async function carregarRotasPopulares() {
   }));
   if (requisicao !== requisicaoRotasPopulares) return;
 
-  rotasPopulares = rotas.filter((campeao) => campeao?.clear?.length);
+  rotasPopulares = rotas.filter((campeao) =>
+    campeao?.clear?.length ||
+    ["100", "200"].some((lado) =>
+      campeao?.pathing_real?.[lado]?.utilizavel &&
+      campeao.pathing_real[lado].rota_principal?.passos?.length >= 3
+    )
+  );
   carregandoRotasPopulares = false;
   desenharRotasPopulares();
 }
@@ -268,7 +496,11 @@ async function carregarRota(id) {
     if (requisicao !== requisicaoAtual) return;
 
     const passos = campeao.clear || [];
-    if (!passos.length) {
+    const temPathingReal = ["100", "200"].some((lado) =>
+      campeao.pathing_real?.[lado]?.utilizavel &&
+      campeao.pathing_real[lado].rota_principal?.passos?.length >= 3
+    );
+    if (!passos.length && !temPathingReal) {
       throw new Error(I18N.t("rj.semRota"));
     }
 
@@ -284,8 +516,10 @@ async function carregarRota(id) {
     }
     if (requisicao !== requisicaoAtual) return;
 
+    campeaoAtual = campeao;
     $("#rota-icone").src = campeao.icone;
     $("#rota-icone").alt = I18N.t("rj.iconeDe", { nome: campeao.nome });
+    $("#rota-campeao-marcador-img").src = campeao.icone;
     $("#rota-nome").textContent = campeao.nome;
     $("#rota-nome").dataset.id = campeao.id;
     const classes = campeao.classes.map((classe) => I18N.classe(classe)).join(" · ");
@@ -295,9 +529,10 @@ async function carregarRota(id) {
     $("#rota-resumo").textContent = `${classes} · ${resumoAmostra}`;
     $("#rota-guia").href = `campeao.html?id=${encodeURIComponent(campeao.id)}`;
 
-    passosAtuais = passos;
-    desenharMapa(passosAtuais);
-    desenharPassos(passosAtuais);
+    const url = new URL(location.href);
+    url.searchParams.set("id", campeao.id);
+    history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    desenharRotaAtual();
     desenharItensCampeao(campeao);
     $("#rota-geral").hidden = true;
     $("#rota-card").hidden = false;
@@ -314,7 +549,11 @@ async function carregarRota(id) {
 
 function mostrarVisaoGeral() {
   requisicaoAtual += 1;
+  pararAnimacao();
+  campeaoAtual = null;
+  rotaAtual = null;
   passosAtuais = [];
+  pontosAtuais = [];
   const url = new URL(location.href);
   url.searchParams.delete("id");
   history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
@@ -355,10 +594,14 @@ document.querySelectorAll(".seletor-lado__botao").forEach((botao) => {
     document.querySelectorAll(".seletor-lado__botao").forEach((opcao) => {
       opcao.setAttribute("aria-pressed", String(opcao === botao));
     });
-    desenharMapa(passosAtuais);
-    desenharPassos(passosAtuais);
+    desenharRotaAtual();
     desenharRotasPopulares();
   });
+});
+$("#rota-play").addEventListener("click", alternarAnimacao);
+$("#rota-tempo").addEventListener("input", (evento) => {
+  pararAnimacao();
+  atualizarAnimacao(Number(evento.target.value));
 });
 $("#rotas-populares").addEventListener("click", (evento) => {
   const botao = evento.target.closest("button[data-id]");
