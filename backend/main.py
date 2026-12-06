@@ -278,6 +278,142 @@ def _eh_item_final(item):
 # com aquele inventario exato. Abaixo disso, nao entra na lista.
 MIN_JOGOS_BUILD = 3
 
+IMAGENS_ACAMPAMENTOS = {
+    "Red": "https://wiki.leagueoflegends.com/en-us/images/thumb/Red_Brambleback_Render.png/96px-Red_Brambleback_Render.png?87cd0",
+    "Blue": "https://wiki.leagueoflegends.com/en-us/images/thumb/Blue_Sentinel_Render.png/96px-Blue_Sentinel_Render.png?05fd9",
+    "Gromp": "https://wiki.leagueoflegends.com/en-us/images/thumb/Gromp_Render.png/96px-Gromp_Render.png?e479e",
+    "Lobos": "https://wiki.leagueoflegends.com/en-us/images/thumb/Greater_Murk_Wolf_Render.png/96px-Greater_Murk_Wolf_Render.png?39018",
+    "Raptores": "https://wiki.leagueoflegends.com/en-us/images/thumb/Crimson_Raptor_Render.png/96px-Crimson_Raptor_Render.png?6345a",
+    "Krugs": "https://wiki.leagueoflegends.com/en-us/images/thumb/Ancient_Krug_Render.png/96px-Ancient_Krug_Render.png?ea8dd",
+}
+
+# A rota observada só substitui a padrão com amostra mínima dos dois lados:
+# partidas suficientes naquele lado e repetições suficientes da mesma rota.
+PATHING_MIN_AMOSTRAS_LADO = 10
+PATHING_MIN_JOGOS_ROTA = 5
+PATHING_BUCKET_TEMPO_MS = 15000
+
+
+def _formatar_tempo_ms(tempo_ms):
+    segundos = max(int(round(tempo_ms / 1000)), 0)
+    return f"{segundos // 60}:{segundos % 60:02d}"
+
+
+def _mediana_histograma(histograma):
+    """Mediana aproximada de um histograma de tempos em buckets de 15s."""
+    if not isinstance(histograma, dict):
+        return None
+    buckets = []
+    total = 0
+    for chave, quantidade in histograma.items():
+        try:
+            bucket = int(chave)
+            quantidade = int(quantidade)
+        except (TypeError, ValueError):
+            continue
+        if bucket < 0 or quantidade <= 0:
+            continue
+        buckets.append((bucket, quantidade))
+        total += quantidade
+    if not total:
+        return None
+
+    alvo = (total + 1) // 2
+    acumulado = 0
+    for bucket, quantidade in sorted(buckets):
+        acumulado += quantidade
+        if acumulado >= alvo:
+            return bucket + PATHING_BUCKET_TEMPO_MS // 2
+    return None
+
+
+def _formatar_rota_pathing(chave, registro, amostras):
+    if not isinstance(registro, dict):
+        return None
+    jogos = registro.get("jogos", 0)
+    vitorias = registro.get("vitorias", 0)
+    if not isinstance(jogos, int) or jogos <= 0:
+        return None
+    if not isinstance(vitorias, int) or vitorias < 0:
+        vitorias = 0
+
+    tempos = registro.get("tempos", {})
+    passos = []
+    tempo_anterior = 0
+    for nome in str(chave).split(">"):
+        if nome not in IMAGENS_ACAMPAMENTOS:
+            return None
+        mediana = _mediana_histograma(tempos.get(nome, {}))
+        if mediana is None:
+            return None
+        # Medianas agregadas podem inverter por poucos segundos; a animação
+        # precisa de tempos não decrescentes na ordem observada da rota.
+        tempo_ms = max(mediana, tempo_anterior)
+        tempo_anterior = tempo_ms
+        passos.append({
+            "nome": nome,
+            "imagem": IMAGENS_ACAMPAMENTOS[nome],
+            "tempo": _formatar_tempo_ms(tempo_ms),
+            "tempo_ms": tempo_ms,
+        })
+    if len(passos) < 3:
+        return None
+
+    return {
+        "passos": passos,
+        "jogos": jogos,
+        "vitorias": vitorias,
+        "win": round(vitorias / jogos * 100, 1),
+        "frequencia": (
+            round(jogos / amostras * 100, 1) if amostras else None
+        ),
+    }
+
+
+def _formatar_pathing_real(stats_campeao):
+    """Resume o pathing observado por lado, sem esconder amostra baixa."""
+    bruto = stats_campeao.get("pathing_real", {})
+    if not isinstance(bruto, dict):
+        bruto = {}
+
+    resultado = {}
+    for lado in ("100", "200"):
+        dados = bruto.get(lado, {})
+        if not isinstance(dados, dict):
+            dados = {}
+        amostras = dados.get("amostras", 0)
+        if not isinstance(amostras, int) or amostras < 0:
+            amostras = 0
+
+        rotas = []
+        registros = dados.get("rotas", {})
+        if isinstance(registros, dict):
+            for chave, registro in registros.items():
+                rota = _formatar_rota_pathing(chave, registro, amostras)
+                if rota:
+                    rotas.append(rota)
+        rotas.sort(
+            key=lambda rota: (
+                -rota["jogos"],
+                -rota["win"],
+                ">".join(passo["nome"] for passo in rota["passos"]),
+            )
+        )
+        principal = rotas[0] if rotas else None
+        utilizavel = bool(
+            principal
+            and amostras >= PATHING_MIN_AMOSTRAS_LADO
+            and principal["jogos"] >= PATHING_MIN_JOGOS_ROTA
+        )
+        resultado[lado] = {
+            "amostras": amostras,
+            "utilizavel": utilizavel,
+            "rota_principal": principal if utilizavel else None,
+            # Top 3 rotas observadas; a primeira é a rota principal.
+            "alternativas": rotas[:3] if utilizavel else [],
+        }
+    return resultado
+
 # {nome} é um parâmetro de caminho: /api/campeao/wukong ou /api/campeao/MonkeyKing
 @app.get("/api/campeao/{nome}")
 async def detalhar_campeao(nome: str):
@@ -490,16 +626,8 @@ async def detalhar_campeao(nome: str):
             ("Gromp" if "Fighter" in classes or "Assassin" in classes else "Krugs", "4:10"),
         ],
     )
-    imagens_acampamentos = {
-        "Red": "https://wiki.leagueoflegends.com/en-us/images/thumb/Red_Brambleback_Render.png/96px-Red_Brambleback_Render.png?87cd0",
-        "Blue": "https://wiki.leagueoflegends.com/en-us/images/thumb/Blue_Sentinel_Render.png/96px-Blue_Sentinel_Render.png?05fd9",
-        "Gromp": "https://wiki.leagueoflegends.com/en-us/images/thumb/Gromp_Render.png/96px-Gromp_Render.png?e479e",
-        "Lobos": "https://wiki.leagueoflegends.com/en-us/images/thumb/Greater_Murk_Wolf_Render.png/96px-Greater_Murk_Wolf_Render.png?39018",
-        "Raptores": "https://wiki.leagueoflegends.com/en-us/images/thumb/Crimson_Raptor_Render.png/96px-Crimson_Raptor_Render.png?6345a",
-        "Krugs": "https://wiki.leagueoflegends.com/en-us/images/thumb/Ancient_Krug_Render.png/96px-Ancient_Krug_Render.png?ea8dd",
-    }
     clear = [
-        {"nome": nome, "tempo": tempo, "imagem": imagens_acampamentos[nome]}
+        {"nome": nome, "tempo": tempo, "imagem": IMAGENS_ACAMPAMENTOS[nome]}
         for nome, tempo in rota
     ]
     skills = [
@@ -646,6 +774,7 @@ async def detalhar_campeao(nome: str):
         "paginas_runas": paginas_runas,
         "amostra_runas": stats_campeao.get("runas_partidas", 0),
         "clear": clear,
+        "pathing_real": _formatar_pathing_real(stats_campeao),
         "forte": forte,
         "fraco": fraco,
         "fonte_matchups": fonte_matchups,
@@ -869,7 +998,7 @@ ARQUIVO_STATS = PASTA_DADOS / "estatisticas.json"
 # A semente fica em data_seed (nunca sob o ponto de montagem do Volume,
 # que esconde os arquivos da imagem naquele caminho).
 PASTA_SEMENTE = Path(__file__).resolve().parent / "data_seed"
-ARQUIVOS_VISTOS = ["partidas_vistas.txt", "timelines_vistas.txt", "recomendacoes_vistas.txt", "habilidades_vistas.txt", "situacoes_vistas.txt"]
+ARQUIVOS_VISTOS = ["partidas_vistas.txt", "timelines_vistas.txt", "recomendacoes_vistas.txt", "habilidades_vistas.txt", "situacoes_vistas.txt", "pathing_vistas.txt"]
 
 def _garantir_dados():
     """Se a pasta de dados (ex.: Volume) estiver vazia, copia a semente do repo."""
