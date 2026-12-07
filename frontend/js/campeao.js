@@ -1,4 +1,5 @@
 const $ = (s) => document.querySelector(s);
+const { escapar: esc, urlImagemSegura, numeroSeguro } = window.JungleSeguranca;
 
 const params = new URLSearchParams(location.search);
 
@@ -53,7 +54,7 @@ async function carregar(){
     }
 
     const r =
-      await fetch(`/api/campeao/${id}`);
+      await fetch(`/api/campeao/${encodeURIComponent(id)}`);
 
     if(r.status === 404){
       document.querySelector("main").innerHTML = `
@@ -76,16 +77,14 @@ async function carregar(){
     $("#titulo").textContent =
       c.titulo;
 
-    $("#hero-icon").src =
-      c.icone;
+    $("#hero-icon").src = urlImagemSegura(c.icone);
 
-    $("#hero-splash").src =
-      c.splash;
+    $("#hero-splash").src = urlImagemSegura(c.splash);
 
     $("#classes").innerHTML =
       c.classes
        .map(i =>
-         `<span class="tag">${I18N.classe(i)}</span>`
+         `<span class="tag">${esc(I18N.classe(i))}</span>`
        )
        .join("");
 
@@ -121,7 +120,7 @@ async function carregar(){
     if (buildTopo) partesResumo.push(I18N.t("cj.resumoBuild", { itens: buildTopo }));
     if (runaTopo) partesResumo.push(I18N.t("cj.resumoRuna", { runa: runaTopo }));
     $("#resumo-30s").innerHTML = partesResumo.length
-      ? `<strong>${I18N.t("cj.resumoTitulo")}</strong> ${partesResumo.join(" · ")}.${c.jogos < 30 ? I18N.t("cj.resumoAmostra") : ""}`
+      ? `<strong>${I18N.t("cj.resumoTitulo")}</strong> ${partesResumo.map(esc).join(" · ")}.${c.jogos < 30 ? I18N.t("cj.resumoAmostra") : ""}`
       : `<strong>${I18N.t("cj.resumoTitulo")}</strong> ${I18N.t("cj.resumoSemDados")}`;
 
     const patchs = c.itens_10_min || [];
@@ -130,9 +129,9 @@ async function carregar(){
         <div class="clear-build__etiqueta">${I18N.t("cj.ate10")}</div>
         <div class="clear-build__itens">
           ${patchs.map(patch => `
-            <div class="clear-build__item ${patch === patchs[0] ? "clear-build__item--mais-usado" : ""}" title="${patch.itens[0].nome}">
-              <img src="${patch.itens[0].icone}" alt="${patch.itens[0].nome}" width="42" height="42">
-              <span>${patch.itens[0].nome}</span>
+            <div class="clear-build__item ${patch === patchs[0] ? "clear-build__item--mais-usado" : ""}" title="${esc(patch.itens[0].nome)}">
+              <img src="${esc(urlImagemSegura(patch.itens[0].icone))}" alt="${esc(patch.itens[0].nome)}" width="42" height="42">
+              <span>${esc(patch.itens[0].nome)}</span>
               <small>${patch.percentual == null ? patch.jogos : I18N.num(patch.percentual) + "%"} · ${patch.jogos === 1 ? I18N.t("cj.partida", { n: patch.jogos }) : I18N.t("cj.partidas", { n: patch.jogos })}</small>
             </div>`).join("")}
         </div>`
@@ -146,14 +145,14 @@ async function carregar(){
           <article class="build-variacao">
             <div class="build-variacao__titulo">
               <strong>${indice === 0 ? I18N.t("cj.maisFreq") : I18N.t("cj.alternativa", { n: indice })}</strong>
-              <small>${build.jogos === 1 ? I18N.t("cj.partida", { n: build.jogos }) : I18N.t("cj.partidas", { n: build.jogos })}</small>
+              <small>${esc(build.jogos === 1 ? I18N.t("cj.partida", { n: build.jogos }) : I18N.t("cj.partidas", { n: build.jogos }))}</small>
               ${build.jogos < 10 ? `<span class="amostra-baixa">${I18N.t("cj.amostraBaixa")}</span>` : ""}
             </div>
             <div class="build-grid">
               ${build.itens.map(item => `
-                <div class="build-item" title="${item.nome}">
-                  <img src="${item.icone}" alt="${item.nome}">
-                  <span>${item.nome}</span>
+                <div class="build-item" title="${esc(item.nome)}">
+                  <img src="${esc(urlImagemSegura(item.icone))}" alt="${esc(item.nome)}">
+                  <span>${esc(item.nome)}</span>
                 </div>
               `).join("")}
             </div>
@@ -170,7 +169,7 @@ async function carregar(){
           <article class="pagina-runa">
             <div class="build-variacao__titulo">
               <strong>${indice === 0 ? I18N.t("cj.maisFreq") : I18N.t("cj.alternativa", { n: indice })}</strong>
-              <small>${pagina.jogos === 1 ? I18N.t("cj.partida", { n: pagina.jogos }) : I18N.t("cj.partidas", { n: pagina.jogos })}</small>
+              <small>${esc(pagina.jogos === 1 ? I18N.t("cj.partida", { n: pagina.jogos }) : I18N.t("cj.partidas", { n: pagina.jogos }))}</small>
             </div>
             ${["Principal", "Secundária"].map(grupo => {
               // O grupo vem da API sempre em pt ("Principal"/"Secundária"):
@@ -182,9 +181,9 @@ async function carregar(){
                   <h3>${rotuloGrupo}</h3>
                   <div class="runa-lista">
                     ${runasGrupo.map(r => `
-                      <div class="runa runa--selecionada" aria-label="${r.nome}, selecionada">
-                        <img src="${r.icone}" alt="">
-                        <span>${r.nome}</span>
+                      <div class="runa runa--selecionada" aria-label="${esc(r.nome)}, selecionada">
+                        <img src="${esc(urlImagemSegura(r.icone))}" alt="">
+                        <span>${esc(r.nome)}</span>
                         <span class="runa__check" aria-hidden="true">✓</span>
                       </div>
                     `).join("")}
@@ -208,7 +207,7 @@ async function carregar(){
     seletorAdversario.innerHTML =
       `<option value="">${I18N.t("ch.todosConfrontos")}</option>` +
       situacoesConfrontos.map(adversario => `
-      <option value="${adversario.id}">${adversario.nome}</option>
+      <option value="${esc(adversario.id)}">${esc(adversario.nome)}</option>
     `).join("");
 
     // As chaves abaixo apontam pro dicionário (i18n.js); o texto é resolvido
@@ -283,9 +282,9 @@ async function carregar(){
       $("#situacao-resumo").innerHTML = `
         <div class="situacao-status ${classeLeitura}">
           <strong>${idAdversario ? leitura : I18N.t("cj.visaoLado")}</strong>
-          <span>${I18N.t("cj.winPartidas", { win: situacao.win == null ? "--" : pct(situacao.win), n: situacao.jogos })}</span>
+          <span>${esc(I18N.t("cj.winPartidas", { win: situacao.win == null ? "--" : pct(situacao.win), n: situacao.jogos }))}</span>
         </div>
-        <p>${detalheFonte}</p>
+        <p>${esc(detalheFonte)}</p>
       `;
 
       const metricas = Object.entries(situacao.metricas || {})
@@ -325,13 +324,13 @@ async function carregar(){
                 <article class="build-variacao">
                   <div class="build-variacao__titulo">
                     <strong>${indice === 0 ? I18N.t("cj.maisFreq") : I18N.t("cj.alternativa", { n: indice })}</strong>
-                    <small>${I18N.t("cj.partidas", { n: build.jogos })}</small>
+                    <small>${esc(I18N.t("cj.partidas", { n: build.jogos }))}</small>
                   </div>
                   <div class="build-grid">
                     ${build.itens.map(item => `
-                      <div class="build-item" title="${item.nome}">
-                        <img src="${item.icone}" alt="${item.nome}">
-                        <span>${item.nome}</span>
+                      <div class="build-item" title="${esc(item.nome)}">
+                        <img src="${esc(urlImagemSegura(item.icone))}" alt="${esc(item.nome)}">
+                        <span>${esc(item.nome)}</span>
                       </div>
                     `).join("")}
                   </div>
@@ -348,7 +347,7 @@ async function carregar(){
           ${paginasSituacionais.length
             ? paginasSituacionais.map(pagina => `
               <article class="pagina-runa">
-                <strong>${pagina.jogos === 1 ? I18N.t("cj.partida", { n: pagina.jogos }) : I18N.t("cj.partidas", { n: pagina.jogos })}</strong>
+                <strong>${esc(pagina.jogos === 1 ? I18N.t("cj.partida", { n: pagina.jogos }) : I18N.t("cj.partidas", { n: pagina.jogos }))}</strong>
                 ${["Principal", "Secundária"].map(grupo => {
                   // O grupo vem da API sempre em pt: só o rótulo é traduzido.
                   const runasGrupo = pagina.runas.filter(runa => runa.grupo === grupo);
@@ -359,8 +358,8 @@ async function carregar(){
                       <div class="runa-lista">
                         ${runasGrupo.map(runa => `
                           <div class="runa">
-                            <img src="${runa.icone}" alt="">
-                            <span>${runa.nome}</span>
+                            <img src="${esc(urlImagemSegura(runa.icone))}" alt="">
+                            <span>${esc(runa.nome)}</span>
                           </div>
                         `).join("")}
                       </div>
@@ -385,9 +384,9 @@ async function carregar(){
           <div class="skill-lista" aria-label="Habilidades do campeão">
             ${c.skills.map(s => `
               <div class="skill-info">
-                <img src="${s.icone}" alt="${s.nome}">
+                <img src="${esc(urlImagemSegura(s.icone))}" alt="${esc(s.nome)}">
                 <div class="skill-info__texto">
-                  <strong>${s.tecla} · ${s.nome}</strong>
+                  <strong>${esc(s.tecla)} · ${esc(s.nome)}</strong>
                 </div>
               </div>
             `).join("")}
@@ -410,7 +409,7 @@ async function carregar(){
                     ${ordem.map((tecla, indice) => `
                       <li class="skill-nivel ${indice === 0 ? "ativo" : ""} ${tecla === "R" ? "skill-nivel--ultimate" : ""}">
                         <span>${I18N.t("cj.nivel", { n: indice + 1 })}</span>
-                        <strong>${tecla}</strong>
+                        <strong>${esc(tecla)}</strong>
                       </li>
                     `).join("")}
                   </ol>
@@ -432,10 +431,10 @@ async function carregar(){
           `
           <div class="clear-step">
             <span class="clear-step__numero">${indice + 1}</span>
-            <img class="clear-step__imagem" src="${camp.imagem}" alt="">
+            <img class="clear-step__imagem" src="${esc(urlImagemSegura(camp.imagem))}" alt="">
             <div>
-              <strong>${I18N.nomeAcampamento(camp.nome)}</strong>
-              <small>${camp.tempo}</small>
+              <strong>${esc(I18N.nomeAcampamento(camp.nome))}</strong>
+              <small>${esc(camp.tempo)}</small>
             </div>
           </div>
           `
@@ -446,14 +445,14 @@ async function carregar(){
       $(elemento).innerHTML = lista && lista.length
         ? lista.map(matchup =>
             `<div class="matchup">
-              <img src="${matchup.icone}" alt="${matchup.nome}">
+              <img src="${esc(urlImagemSegura(matchup.icone))}" alt="${esc(matchup.nome)}">
               <div class="matchup__conteudo">
-                <strong>${matchup.nome}</strong>
+                <strong>${esc(matchup.nome)}</strong>
                 <small>
-                  ${pct(matchup.win)} ${I18N.t("cj.emPartidas", { n: matchup.jogos })}
+                  ${pct(matchup.win)} ${esc(I18N.t("cj.emPartidas", { n: matchup.jogos }))}
                   <span title="Parcela dos confrontos registrados deste campeão">· ${numero(matchup.presenca)}${I18N.t("cj.dosConfrontos")}</span>
                 </small>
-                <span class="matchup__amostra">${seloConfianca(matchup)}</span>
+                <span class="matchup__amostra">${esc(seloConfianca(matchup))}</span>
               </div>
             </div>`
           ).join("")
@@ -487,7 +486,7 @@ async function carregarMapa(){
     const r = await fetch(`/api/campeao/${encodeURIComponent(id || "")}/mapa`);
     if(!r.ok) throw new Error(`status ${r.status}`);
     dadosMapa = await r.json();
-    $("#mapa-imagem").src = dadosMapa.imagem;
+    $("#mapa-imagem").src = urlImagemSegura(dadosMapa.imagem);
 
     const botoes = [...document.querySelectorAll(".mapa-abas button")];
     botoes.forEach(botao => {
@@ -524,12 +523,13 @@ function atualizarMapa(){
   });
 
   const pontos = dadosMapa[camadaMapa] || [];
-  const maximo = Math.max(...pontos.map(ponto => ponto.peso), 1);
+  const maximo = Math.max(...pontos.map(ponto => numeroSeguro(ponto.peso, 0, Number.MAX_SAFE_INTEGER)), 1);
   $("#mapa-pontos").innerHTML = pontos.map(ponto => {
-    const intensidade = Math.max(0.18, ponto.peso / maximo);
+    const peso = numeroSeguro(ponto.peso, 0, Number.MAX_SAFE_INTEGER);
+    const intensidade = Math.max(0.18, Math.min(1, peso / maximo));
     return `<span class="mapa-ponto ${camadaMapa === "abates" ? "mapa-ponto--abate" : ""}"
-      style="left:${ponto.x}%;top:${ponto.y}%;--intensidade:${intensidade}"
-      title="${ponto.peso} ${I18N.t("cj.ocorrencias")}"></span>`;
+      style="left:${numeroSeguro(ponto.x)}%;top:${numeroSeguro(ponto.y)}%;--intensidade:${intensidade}"
+      title="${esc(peso)} ${esc(I18N.t("cj.ocorrencias"))}"></span>`;
   }).join("");
 }
 

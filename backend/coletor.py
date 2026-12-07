@@ -29,11 +29,13 @@ lotes de até 40 partidas antigas por execução, sem recontar outras estatísti
 import json
 import os
 import random
+import re
 import shutil
 import sys
 import time
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote
 
 import httpx
 
@@ -58,11 +60,23 @@ MAX_PATHING_RETROATIVO = 40  # recupera o pathing antigo sem recontar o restante
 PATHING_LIMITE_MS = 390000  # primeiros 6:30 da partida
 PATHING_RAIO_CAMPO = 1800  # distância máxima ao centro do campo observado
 PATHING_BUCKET_TEMPO_MS = 15000  # histograma somável para calcular a mediana
+MAX_BYTES_RESPOSTA = 25 * 1024 * 1024
+MAX_RETRY_AFTER_SEGUNDOS = 120
+_PADRAO_ID_EXTERNO = re.compile(r"[A-Za-z0-9_-]{1,128}")
 
 # Pasta dos dados: por padrao backend/data. No Railway, DADOS_DIR aponta para
 # o Volume (ex.: /app/backend/data) para os dados sobreviverem aos redeploys.
 # Se a pasta estiver vazia, a semente do repo e copiada (ver _garantir_dados).
-PASTA_DADOS = Path(os.environ.get("DADOS_DIR") or Path(__file__).resolve().parent / "data")
+def _validar_dados_dir(valor):
+    caminho = Path(valor).expanduser().resolve()
+    if caminho == Path(caminho.anchor) or caminho == Path.home().resolve():
+        raise RuntimeError("DADOS_DIR não pode apontar para a raiz do sistema nem para a home.")
+    return caminho
+
+
+PASTA_DADOS = _validar_dados_dir(
+    os.environ.get("DADOS_DIR") or Path(__file__).resolve().parent / "data"
+)
 # A semente fica em data_seed (nunca sob o ponto de montagem do Volume,
 # que esconde os arquivos da imagem naquele caminho).
 PASTA_SEMENTE = Path(__file__).resolve().parent / "data_seed"
@@ -97,6 +111,37 @@ class ChaveInvalida(Exception):
 # ----------------------------------------------------------------------
 # CHAMADAS À API
 # ----------------------------------------------------------------------
+def _espera_retry_after(valor):
+    try:
+        espera = int(float(valor))
+    except (TypeError, ValueError, OverflowError):
+        espera = 10
+    return max(0, min(espera, MAX_RETRY_AFTER_SEGUNDOS))
+
+
+def _id_externo_valido(valor):
+    return isinstance(valor, str) and bool(_PADRAO_ID_EXTERNO.fullmatch(valor))
+
+
+def _ler_json_limitado(resposta):
+    codificacao = resposta.headers.get("content-encoding", "")
+    if "," in codificacao:
+        return None
+    tamanho = resposta.headers.get("content-length")
+    if tamanho and tamanho.isdigit() and int(tamanho) > MAX_BYTES_RESPOSTA:
+        return None
+    corpo = bytearray()
+    for trecho in resposta.iter_bytes():
+        corpo.extend(trecho)
+        if len(corpo) > MAX_BYTES_RESPOSTA:
+            return None
+    try:
+        dados = json.loads(corpo)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return dados if isinstance(dados, (dict, list)) else None
+
+
 def pegar(cliente, url, params=None):
     """
     GET na API da Riot, respeitando o limite de uso.
@@ -104,22 +149,24 @@ def pegar(cliente, url, params=None):
     """
     for _ in range(5):
         time.sleep(PAUSA)  # espera antes de TODA chamada, pra não estourar o limite
-        resposta = cliente.get(url, params=params)
-
-        if resposta.status_code == 200:
-            return resposta.json()
-        if resposta.status_code == 429:  # limite atingido: a Riot diz quanto esperar
-            espera = int(resposta.headers.get("Retry-After", "10"))
-            print(f"  limite atingido, esperando {espera}s...")
+        espera = None
+        with cliente.stream("GET", url, params=params) as resposta:
+            if resposta.status_code == 200:
+                return _ler_json_limitado(resposta)
+            if resposta.status_code == 429:  # limite atingido: a Riot diz quanto esperar
+                espera = _espera_retry_after(resposta.headers.get("Retry-After", "10"))
+            elif resposta.status_code in (401, 403):
+                raise ChaveInvalida("Chave inválida ou vencida (a de desenvolvimento dura 24h).")
+            elif resposta.status_code == 404:
+                return None
+            elif resposta.status_code >= 500:  # problema do lado da Riot: tenta de novo
+                espera = 5
+            else:
+                resposta.raise_for_status()
+        if espera is not None:
+            if espera > 5:
+                print(f"  limite atingido, esperando {espera}s...")
             time.sleep(espera + 1)
-        elif resposta.status_code in (401, 403):
-            raise ChaveInvalida("Chave inválida ou vencida (a de desenvolvimento dura 24h).")
-        elif resposta.status_code == 404:
-            return None
-        elif resposta.status_code >= 500:  # problema do lado da Riot: tenta de novo
-            time.sleep(5)
-        else:
-            resposta.raise_for_status()
     return None
 
 
@@ -129,12 +176,36 @@ def mapa_campeoes():
     (ex: "MonkeyKing"). O Data Dragon tem a tabela que liga um ao outro.
     """
     with httpx.Client(timeout=15) as c:
-        versoes = c.get(f"{DDRAGON}/api/versions.json")
-        versoes.raise_for_status()
-        versao = versoes.json()[0]
-        dados = c.get(f"{DDRAGON}/cdn/{versao}/data/en_US/champion.json")
-        dados.raise_for_status()
-    return {int(v["key"]): v["id"] for v in dados.json()["data"].values()}
+        with c.stream("GET", f"{DDRAGON}/api/versions.json") as resposta:
+            resposta.raise_for_status()
+            versoes = _ler_json_limitado(resposta)
+        if (
+            not isinstance(versoes, list)
+            or not versoes
+            or not isinstance(versoes[0], str)
+            or not re.fullmatch(r"\d+\.\d+\.\d+", versoes[0])
+        ):
+            raise RuntimeError("Resposta inválida ao buscar a versão do Data Dragon.")
+        versao = versoes[0]
+        with c.stream(
+            "GET", f"{DDRAGON}/cdn/{versao}/data/en_US/champion.json"
+        ) as resposta:
+            resposta.raise_for_status()
+            dados = _ler_json_limitado(resposta)
+    registros = dados.get("data") if isinstance(dados, dict) else None
+    if not isinstance(registros, dict):
+        raise RuntimeError("Resposta inválida ao buscar campeões do Data Dragon.")
+    resultado = {}
+    for v in registros.values():
+        if not isinstance(v, dict):
+            continue
+        try:
+            chave = int(v.get("key"))
+        except (TypeError, ValueError):
+            continue
+        if isinstance(v.get("id"), str):
+            resultado[chave] = v["id"]
+    return resultado
 
 
 # ----------------------------------------------------------------------
@@ -249,34 +320,28 @@ def carregar():
     return stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing
 
 
+def _escrever_atomico(caminho, conteudo):
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    temporario = caminho.with_name(caminho.name + ".tmp")
+    temporario.write_text(conteudo, encoding="utf-8")
+    temporario.replace(caminho)
+
+
 def salvar(stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing):
-    PASTA_DADOS.mkdir(exist_ok=True)
+    PASTA_DADOS.mkdir(parents=True, exist_ok=True)
     stats["atualizado"] = datetime.now().isoformat(timespec="seconds")
     stats["situacoes_vistas"] = sorted(situacoes)
     stats["pathing_vistas"] = sorted(pathing)
     stats["itens_10_min_vistas"] = sorted(set(stats.get("itens_10_min_vistas", [])))
-    # Escreve num arquivo temporário e troca no fim: se travar no meio, o arquivo bom não corrompe
-    temporario = ARQ_STATS.with_suffix(".tmp")
-    temporario.write_text(json.dumps(stats, ensure_ascii=False), encoding="utf-8")
-    temporario.replace(ARQ_STATS)
-    ARQ_VISTAS.write_text("\n".join(sorted(vistas)), encoding="utf-8")
-    ARQ_TIMELINES.write_text("\n".join(sorted(timelines)), encoding="utf-8")
-    ARQ_RECOMENDACOES.write_text(
-        "\n".join(sorted(recomendacoes)),
-        encoding="utf-8",
-    )
-    ARQ_HABILIDADES.write_text(
-        "\n".join(sorted(habilidades)),
-        encoding="utf-8",
-    )
-    ARQ_SITUACOES.write_text(
-        "\n".join(sorted(situacoes)),
-        encoding="utf-8",
-    )
-    ARQ_PATHING.write_text(
-        "\n".join(sorted(pathing)),
-        encoding="utf-8",
-    )
+    # Todos os arquivos são trocados atomicamente: se travar no meio, a
+    # versão anterior continua íntegra.
+    _escrever_atomico(ARQ_STATS, json.dumps(stats, ensure_ascii=False))
+    _escrever_atomico(ARQ_VISTAS, "\n".join(sorted(vistas)))
+    _escrever_atomico(ARQ_TIMELINES, "\n".join(sorted(timelines)))
+    _escrever_atomico(ARQ_RECOMENDACOES, "\n".join(sorted(recomendacoes)))
+    _escrever_atomico(ARQ_HABILIDADES, "\n".join(sorted(habilidades)))
+    _escrever_atomico(ARQ_SITUACOES, "\n".join(sorted(situacoes)))
+    _escrever_atomico(ARQ_PATHING, "\n".join(sorted(pathing)))
 
 
 # ----------------------------------------------------------------------
@@ -288,7 +353,7 @@ def listar_jogadores(cliente):
     for liga in ("challenger", "grandmaster", "master"):
         dados = pegar(cliente, f"{PLATAFORMA}/lol/league/v4/{liga}leagues/by-queue/{FILA}")
         for entrada in (dados or {}).get("entries", []):
-            if entrada.get("puuid"):
+            if _id_externo_valido(entrada.get("puuid")):
                 puuids.append(entrada["puuid"])
         if len(puuids) >= MAX_JOGADORES * 3:
             break  # já temos jogadores de sobra, não precisa chamar a próxima liga
@@ -304,11 +369,13 @@ def coletar_ids(cliente, puuids, vistas, limite):
     for i, puuid in enumerate(puuids, 1):
         ids = pegar(
             cliente,
-            f"{REGIAO}/lol/match/v5/matches/by-puuid/{puuid}/ids",
+            f"{REGIAO}/lol/match/v5/matches/by-puuid/{quote(puuid, safe='')}/ids",
             {"queue": ID_FILA, "type": "ranked", "start": 0, "count": PARTIDAS_POR_JOGADOR},
         ) or []
+        if not isinstance(ids, list):
+            ids = []
         for id_partida in ids:
-            if id_partida not in vistas and id_partida not in novos:
+            if _id_externo_valido(id_partida) and id_partida not in vistas and id_partida not in novos:
                 novos.append(id_partida)
         print(f"  jogador {i}/{len(puuids)}: {len(novos)} partidas novas até agora")
         if len(novos) >= limite:
@@ -922,7 +989,14 @@ def processar(partida, stats, ids_campeao):
 
 
 def main():
-    limite = int(sys.argv[1]) if len(sys.argv) > 1 else 300
+    try:
+        limite = int(sys.argv[1]) if len(sys.argv) > 1 else 300
+    except ValueError:
+        print("Limite inválido: informe um número inteiro entre 1 e 1000.")
+        return
+    if not 1 <= limite <= 1000:
+        print("Limite inválido: informe um número inteiro entre 1 e 1000.")
+        return
     chave = os.environ.get("RIOT_API_KEY") or input("Cole a chave da Riot (RGAPI-...): ").strip()
 
     ids_campeao = mapa_campeoes()
@@ -949,7 +1023,7 @@ def main():
             f"(cerca de {int(len(novos) * PAUSA * 2 / 60) + 1} min, mais o backfill)..."
         )
         for n, id_partida in enumerate(novos, 1):
-            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{id_partida}")
+            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}")
             vistas.add(id_partida)  # marca como vista mesmo se falhou, pra não insistir nela
             if partida:
                 if processar(partida, stats, ids_campeao):
@@ -959,7 +1033,7 @@ def main():
                     recomendacoes.add(id_partida)
                     timeline = pegar(
                         cliente,
-                        f"{REGIAO}/lol/match/v5/matches/{id_partida}/timeline",
+                        f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}/timeline",
                     )
                     if timeline:
                         amostras = processar_timeline(
@@ -980,10 +1054,10 @@ def main():
                         habilidades_vistas.add(id_partida)
                         stats.setdefault("itens_10_min_vistas", []).append(id_partida)
                         print(
-                            f"  timeline {id_partida}: {amostras} posições de jungle"
+                            f"  timeline : {amostras} posições de jungle"
                         )
                     else:
-                        print(f"  timeline indisponível para {id_partida}; tentará novamente")
+                        print(f"  timeline indisponível; tentará novamente")
                 else:
                     timelines.add(id_partida)
                     recomendacoes.add(id_partida)
@@ -1012,25 +1086,25 @@ def main():
         if pendentes:
             print(f"Enriquecendo partidas antigas: {len(pendentes)} nesta execução...")
         for id_partida in pendentes:
-            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{id_partida}")
+            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}")
             precisa_timeline = id_partida not in timelines
             precisa_recomendacao = id_partida not in recomendacoes
             if partida and precisa_recomendacao:
                 total = processar_recomendacoes(partida, stats, ids_campeao)
                 recomendacoes.add(id_partida)
-                print(f"  recomendações antigas {id_partida}: {total} junglers")
+                print(f"  recomendações antigas : {total} junglers")
             elif not partida:
                 recomendacoes.add(id_partida)
 
             if partida and id_partida not in situacoes_vistas:
                 total = processar_situacoes(partida, stats, ids_campeao)
                 situacoes_vistas.add(id_partida)
-                print(f"  dados por lado antigos {id_partida}: {total} junglers")
+                print(f"  dados por lado antigos : {total} junglers")
 
             if partida and precisa_timeline:
                 timeline = pegar(
                     cliente,
-                    f"{REGIAO}/lol/match/v5/matches/{id_partida}/timeline",
+                    f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}/timeline",
                 )
                 if timeline:
                     amostras = processar_timeline(partida, timeline, stats, ids_campeao)
@@ -1042,11 +1116,11 @@ def main():
                         ids_campeao,
                         pathing_vistas,
                     )
-                    print(f"  timeline antiga {id_partida}: {amostras} posições de jungle")
+                    print(f"  timeline antiga : {amostras} posições de jungle")
                     habilidades_vistas.add(id_partida)
                     stats.setdefault("itens_10_min_vistas", []).append(id_partida)
                 else:
-                    print(f"  timeline antiga indisponível para {id_partida}")
+                    print(f"  timeline antiga indisponível")
                     continue
                 timelines.add(id_partida)
 
@@ -1060,16 +1134,16 @@ def main():
                 f"{len(pendentes_habilidades)} nesta execução..."
             )
         for id_partida in pendentes_habilidades:
-            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{id_partida}")
+            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}")
             if not partida:
-                print(f"  partida indisponível para recuperar habilidades: {id_partida}")
+                print(f"  partida indisponível para recuperar habilidades")
                 continue
             timeline = pegar(
                 cliente,
-                f"{REGIAO}/lol/match/v5/matches/{id_partida}/timeline",
+                f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}/timeline",
             )
             if not timeline:
-                print(f"  timeline indisponível para recuperar habilidades: {id_partida}")
+                print(f"  timeline indisponível para recuperar habilidades")
                 continue
             ordens = processar_ordens_habilidades(
                 partida,
@@ -1086,7 +1160,7 @@ def main():
                 pathing_vistas,
             )
             habilidades_vistas.add(id_partida)
-            print(f"  ordens antigas {id_partida}: {ordens}")
+            print(f"  ordens antigas : {ordens}")
 
         # Recupera patches iniciais das timelines já coletadas, sem recontar mapas.
         pendentes_patch = sorted(
@@ -1094,9 +1168,9 @@ def main():
             - set(novos)
         )[:20]
         for id_partida in pendentes_patch:
-            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{id_partida}")
+            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}")
             timeline = (
-                pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{id_partida}/timeline")
+                pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}/timeline")
                 if partida else None
             )
             if partida and timeline:
@@ -1115,7 +1189,7 @@ def main():
                     pathing_vistas,
                 )
                 stats.setdefault("itens_10_min_vistas", []).append(id_partida)
-                print(f"  patch inicial antigo {id_partida}: {processados} compras")
+                print(f"  patch inicial antigo : {processados} compras")
 
         # Recupera só o pathing das timelines antigas, sem recontar mapa,
         # builds, situações ou resultados gerais já agregados.
@@ -1128,16 +1202,16 @@ def main():
                 f"{len(pendentes_pathing)} nesta execução..."
             )
         for id_partida in pendentes_pathing:
-            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{id_partida}")
+            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}")
             if not partida:
-                print(f"  partida indisponível para pathing: {id_partida}")
+                print(f"  partida indisponível para pathing")
                 continue
             timeline = pegar(
                 cliente,
-                f"{REGIAO}/lol/match/v5/matches/{id_partida}/timeline",
+                f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}/timeline",
             )
             if not timeline:
-                print(f"  timeline indisponível para pathing: {id_partida}")
+                print(f"  timeline indisponível para pathing")
                 continue
             rotas = processar_pathing_uma_vez(
                 id_partida,
@@ -1147,7 +1221,7 @@ def main():
                 ids_campeao,
                 pathing_vistas,
             )
-            print(f"  pathing antigo {id_partida}: {rotas} rotas observadas")
+            print(f"  pathing antigo : {rotas} rotas observadas")
 
         pendentes_situacoes = sorted(
             (vistas - situacoes_vistas) - set(novos)
@@ -1158,13 +1232,13 @@ def main():
                 f"{len(pendentes_situacoes)} nesta execução..."
             )
         for id_partida in pendentes_situacoes:
-            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{id_partida}")
+            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}")
             if not partida:
                 print(f"  partida indisponível para situacionais: {id_partida}")
                 continue
             total = processar_situacoes(partida, stats, ids_campeao)
             situacoes_vistas.add(id_partida)
-            print(f"  dados por lado antigos {id_partida}: {total} junglers")
+            print(f"  dados por lado antigos : {total} junglers")
         salvar(
             stats,
             vistas,
@@ -1190,7 +1264,7 @@ def main():
         )  # salva sempre, mesmo se deu erro
         cliente.close()
 
-    print(f"Pronto. Total: {stats['partidas']} partidas em {ARQ_STATS}")
+    print(f"Pronto. Total: {stats['partidas']} partidas.")
 
 
 if __name__ == "__main__":
