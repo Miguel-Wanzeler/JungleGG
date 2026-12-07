@@ -1124,6 +1124,20 @@
   opacity: 0.98;
 }
 
+.rota-mapa__caminho .rota-mapa__caminho-inimigo {
+  stroke: #fb7185;
+  stroke-width: 1.3;
+  stroke-dasharray: 1.2 1.8;
+  opacity: 0.78;
+}
+
+.rota-mapa__caminho .rota-mapa__progresso-inimigo {
+  stroke: #e11d48;
+  stroke-width: 2.1;
+  stroke-dasharray: none;
+  opacity: 0.96;
+}
+
 .rota-mapa__marcadores {
   z-index: 2;
   pointer-events: none;
@@ -1143,6 +1157,22 @@
   color: #fff;
   font-size: 11px;
   font-weight: 700;
+}
+
+.rota-mapa__marcadores--inimigo {
+  z-index: 2;
+}
+
+.rota-mapa__marcador-inimigo {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 2px solid #ffe4e6;
+  border-radius: 3px;
+  background: #be123c;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  opacity: 0.92;
 }
 
 .rota-mapa__fallback {
@@ -1222,6 +1252,46 @@
   object-fit: cover;
 }
 
+.rota-mapa__inimigo {
+  position: absolute;
+  z-index: 5;
+  width: 34px;
+  height: 34px;
+  transform: translate(-50%, -50%);
+  border: 3px solid #fb7185;
+  border-radius: 9px;
+  background: #1f0a12;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.rota-mapa__inimigo::after {
+  content: "VS";
+  position: absolute;
+  right: -10px;
+  bottom: -9px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: #be123c;
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.rota-mapa__inimigo[hidden] {
+  display: none;
+}
+
+.rota-mapa__inimigo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  object-fit: cover;
+  filter: saturate(0.85);
+}
+
 .rota-fonte {
   margin: 12px 2px 0;
   color: var(--suave);
@@ -1273,6 +1343,224 @@
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+.tracking-controles {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 0.72fr);
+  align-items: end;
+  gap: 12px 16px;
+  margin-top: 14px;
+  padding: 13px;
+  border: 1px solid rgba(251, 113, 133, 0.32);
+  border-radius: 13px;
+  background: rgba(190, 18, 60, 0.07);
+}
+
+.tracking-controles__texto {
+  min-width: 0;
+}
+
+.tracking-controles__texto strong {
+  display: block;
+  font: 700 15px / 1.3 var(--titulo);
+}
+
+.tracking-controles__texto p,
+.tracking-status,
+.tracking-fonte,
+.tracking-nota,
+.tracking-aviso {
+  color: var(--suave);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.tracking-controles__texto p {
+  margin-top: 4px;
+}
+
+.tracking-seletor {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  color: var(--suave);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.tracking-seletor select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 34px 0 11px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 14px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.tracking-seletor select:focus-visible {
+  outline: 2px solid #fb7185;
+  outline-offset: 2px;
+}
+
+.tracking-status {
+  grid-column: 1 / -1;
+  min-height: 18px;
+  margin: 0;
+}
+
+.tracking-painel {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid rgba(251, 113, 133, 0.34);
+  border-radius: 13px;
+  background: rgba(190, 18, 60, 0.06);
+}
+
+.tracking-painel[hidden] {
+  display: none;
+}
+
+.tracking-painel__cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tracking-painel__cabecalho h3 {
+  margin-top: 4px;
+  font: 700 18px / 1.25 var(--titulo);
+}
+
+.tracking-legenda {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.tracking-legenda span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.tracking-legenda__voce {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fde68a;
+}
+
+.tracking-legenda__inimigo {
+  background: rgba(225, 29, 72, 0.2);
+  color: #fecdd3;
+}
+
+.tracking-fonte {
+  margin-top: 8px;
+}
+
+.tracking-grade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.tracking-cartao {
+  min-width: 0;
+  padding: 11px;
+  border: 1px solid var(--borda);
+  border-radius: 11px;
+  background: var(--fundo);
+}
+
+.tracking-cartao--rota {
+  grid-column: 1 / -1;
+}
+
+.tracking-cartao > span,
+.tracking-bloco h4 {
+  color: var(--suave);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tracking-cartao p,
+.tracking-janela p {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.tracking-bloco {
+  margin-top: 14px;
+}
+
+.tracking-campos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.tracking-campo {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  padding: 8px 9px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--fundo);
+}
+
+.tracking-campo strong {
+  font-size: 12px;
+}
+
+.tracking-campo small {
+  color: var(--suave);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.tracking-campo--morto {
+  border-color: rgba(251, 113, 133, 0.45);
+  background: rgba(190, 18, 60, 0.1);
+}
+
+.tracking-campo--vivo {
+  border-color: rgba(74, 222, 128, 0.38);
+  background: rgba(22, 163, 74, 0.09);
+}
+
+.tracking-campo--sem-leitura {
+  opacity: 0.72;
+}
+
+.tracking-nota,
+.tracking-aviso {
+  margin-top: 9px;
+}
+
+.tracking-janela {
+  padding: 11px;
+  border-left: 3px solid #fb7185;
+  border-radius: 0 10px 10px 0;
+  background: rgba(190, 18, 60, 0.09);
 }
 
 .rota-sequencia {
@@ -1678,6 +1966,26 @@
   .rotas-controles .seletor-rota {
     width: 100%;
     max-width: none;
+  }
+
+  .tracking-controles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tracking-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tracking-campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tracking-painel__cabecalho {
+    flex-direction: column;
+  }
+
+  .tracking-legenda {
+    justify-content: flex-start;
   }
 
   .rota-cabecalho {
