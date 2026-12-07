@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=2">
-  <link rel="stylesheet" href="css/listas.css?v=9">
+  <link rel="stylesheet" href="css/listas.css?v=10">
   <link rel="stylesheet" href="css/idioma.css?v=1">
 </head>
 <body>
@@ -158,13 +158,33 @@
             </div>
           </div>
 
+          <div class="tracking-controles">
+            <div class="tracking-controles__texto">
+              <strong data-i18n="tk.titulo">Tracking do jungler inimigo</strong>
+              <p data-i18n="tk.desc">Escolha o campeão inimigo para estimar a rota dele no lado oposto, no mesmo relógio da sua animação.</p>
+            </div>
+            <label class="tracking-seletor" for="tracking-inimigo">
+              <span data-i18n="tk.seletorLabel">Jungler inimigo</span>
+              <select id="tracking-inimigo">
+                <option value="" data-i18n="tk.nenhum">Sem tracking (desligado)</option>
+              </select>
+            </label>
+            <p id="tracking-status" class="tracking-status" aria-live="polite"></p>
+          </div>
+
           <div class="rota-mapa" id="rota-mapa">
             <img id="rota-mapa-imagem" class="rota-mapa__arte" alt="Mapa de Summoner's Rift" data-i18n-alt="ch.mapaAlt">
             <svg class="rota-mapa__caminho" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <polyline id="rota-caminho-inimigo" class="rota-mapa__caminho-inimigo" points=""></polyline>
+              <polyline id="rota-progresso-inimigo" class="rota-mapa__progresso-inimigo" points=""></polyline>
               <polyline id="rota-caminho" points=""></polyline>
               <polyline id="rota-progresso" class="rota-mapa__progresso" points=""></polyline>
             </svg>
+            <div id="rota-marcadores-inimigo" class="rota-mapa__marcadores rota-mapa__marcadores--inimigo"></div>
             <div id="rota-marcadores" class="rota-mapa__marcadores"></div>
+            <div id="rota-inimigo-marcador" class="rota-mapa__inimigo" aria-hidden="true" hidden>
+              <img id="rota-inimigo-marcador-img" alt="">
+            </div>
             <div id="rota-campeao-marcador" class="rota-mapa__campeao" aria-hidden="true">
               <img id="rota-campeao-marcador-img" alt="">
             </div>
@@ -178,6 +198,48 @@
             <input id="rota-tempo" class="rota-animacao__tempo" type="range" min="0" max="0" step="1000" value="0">
             <output id="rota-tempo-atual" class="rota-animacao__atual" for="rota-tempo">0:00</output>
           </div>
+
+          <section id="tracking-painel" class="tracking-painel" aria-labelledby="tracking-titulo" hidden>
+            <header class="tracking-painel__cabecalho">
+              <div>
+                <span class="etiqueta" data-i18n="tk.titulo">Tracking do jungler inimigo</span>
+                <h3 id="tracking-titulo"></h3>
+              </div>
+              <div class="tracking-legenda" aria-hidden="true">
+                <span class="tracking-legenda__voce" data-i18n="tk.legendaVoce">Você</span>
+                <span class="tracking-legenda__inimigo" data-i18n="tk.legendaInimigo">Inimigo</span>
+              </div>
+            </header>
+            <p id="tracking-fonte" class="tracking-fonte"></p>
+            <div class="tracking-grade">
+              <article class="tracking-cartao tracking-cartao--rota">
+                <span data-i18n="tk.rotaProvavel">Rota provável</span>
+                <p id="tracking-rota"></p>
+              </article>
+              <article class="tracking-cartao">
+                <span id="tracking-agora-rotulo" data-i18n="tk.agora">Agora no slider</span>
+                <p id="tracking-agora"></p>
+              </article>
+              <article class="tracking-cartao">
+                <span data-i18n="tk.leitura330">Leitura aos 3:30</span>
+                <p id="tracking-330"></p>
+              </article>
+              <article class="tracking-cartao">
+                <span data-i18n="tk.leitura500">Leitura aos 5:00</span>
+                <p id="tracking-500"></p>
+              </article>
+            </div>
+            <div class="tracking-bloco">
+              <h4 data-i18n="tk.camposTitulo">Campos inimigos no tempo atual</h4>
+              <div id="tracking-campos" class="tracking-campos"></div>
+              <p class="tracking-nota" data-i18n="tk.camposNota">Estimativa pelos tempos da rota e respawn aproximado: 2:15 nos campos pequenos e 5:00 nos buffs.</p>
+            </div>
+            <div class="tracking-bloco tracking-janela">
+              <h4 data-i18n="tk.janelaTitulo">Janela de punição provável</h4>
+              <p id="tracking-janela"></p>
+            </div>
+            <p class="tracking-aviso" data-i18n="tk.aviso">Tracking estimado, não posição ao vivo: a rota pode mudar com gank, invade, recall ou leitura das lanes. Confirme com visão antes de invadir.</p>
+          </section>
 
           <div class="rota-sequencia">
             <div class="rota-sequencia__cabecalho">
@@ -257,8 +319,9 @@
     </p>
   </footer>
 
-  <script defer src="js/i18n.js?v=2"></script>
-  <script defer src="js/rotas.js?v=12"></script>
+  <script defer src="js/i18n.js?v=3"></script>
+  <script defer src="js/tracking.js?v=1"></script>
+  <script defer src="js/rotas.js?v=13"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5b431ed7894144df900553e0594950d7"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
