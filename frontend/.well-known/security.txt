@@ -1,0 +1,5 @@
+Contact: mailto:contatomiguelwanzeler@gmail.com
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: pt-BR, en
+Canonical: https://web-production-36833dbf.up.railway.app/.well-known/security.txt
+Policy: https://web-production-36833dbf.up.railway.app/privacidade.html

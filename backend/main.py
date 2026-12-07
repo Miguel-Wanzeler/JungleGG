@@ -1,13 +1,19 @@
 # uvicorn main:app --reload --app-dir backend
 import httpx
+import ipaddress
 import os
+import re
 import shutil
 import asyncio
 import subprocess
 import sys
+import time
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from datetime import datetime
-from fastapi import FastAPI, HTTPException, Query, Request
+from urllib.parse import quote, urlparse
+from xml.sax.saxutils import escape as escapar_xml
+from fastapi import FastAPI, HTTPException, Path as PathParam, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
 from pathlib import Path
 from fastapi.staticfiles import StaticFiles
@@ -15,6 +21,7 @@ import json
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from services.ddragon import (
+    DadosExternosInvalidos,
     buscar_itens,
     obter_campeao,
     obter_campeoes,
@@ -24,6 +31,87 @@ from services.ddragon import (
     obter_versao,
     resolver_id,
 )
+
+
+# ----------------------------------------------------------------------
+# CONFIGURAÇÃO E VALIDAÇÃO DE AMBIENTE
+# Valores inválidos falham na inicialização em vez de virarem comportamento
+# imprevisível em produção. Segredos continuam somente nas variáveis do
+# Railway; este código nunca imprime os valores recebidos.
+# ----------------------------------------------------------------------
+def _env_int(nome, padrao, minimo, maximo):
+    bruto = os.environ.get(nome)
+    if bruto is None or not bruto.strip():
+        return padrao
+    try:
+        valor = int(bruto)
+    except ValueError as exc:
+        raise RuntimeError(f"{nome} precisa ser um número inteiro.") from exc
+    if not minimo <= valor <= maximo:
+        raise RuntimeError(f"{nome} precisa estar entre {minimo} e {maximo}.")
+    return valor
+
+
+def _env_bool(nome, padrao=False):
+    bruto = os.environ.get(nome)
+    if bruto is None or not bruto.strip():
+        return padrao
+    valor = bruto.strip().lower()
+    if valor in ("1", "true", "yes", "sim", "on"):
+        return True
+    if valor in ("0", "false", "no", "nao", "não", "off"):
+        return False
+    raise RuntimeError(f"{nome} precisa ser um valor booleano (0 ou 1).")
+
+
+def _validar_allowed_hosts(bruto):
+    hosts = [host.strip().lower() for host in bruto.split(",") if host.strip()]
+    if not hosts:
+        raise RuntimeError("ALLOWED_HOSTS precisa conter ao menos um host permitido.")
+    padrao = re.compile(r"^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?$")
+    for host in hosts:
+        if host == "*" or "://" in host or "/" in host or not padrao.fullmatch(host):
+            raise RuntimeError("ALLOWED_HOSTS deve conter apenas hosts exatos, sem wildcard global.")
+    return hosts
+
+
+def _validar_public_base_url(bruto):
+    if not bruto or not bruto.strip():
+        return ""
+    valor = bruto.strip().rstrip("/")
+    partes = urlparse(valor)
+    if (
+        partes.scheme not in ("http", "https")
+        or not partes.netloc
+        or partes.username
+        or partes.password
+        or partes.query
+        or partes.fragment
+    ):
+        raise RuntimeError("PUBLIC_BASE_URL precisa ser uma URL http(s) sem credenciais, query ou fragmento.")
+    return valor
+
+
+def _validar_dados_dir(valor):
+    caminho = Path(valor).expanduser().resolve()
+    if caminho == Path(caminho.anchor) or caminho == Path.home().resolve():
+        raise RuntimeError("DADOS_DIR não pode apontar para a raiz do sistema nem para a home.")
+    return caminho
+
+
+COLETOR_LIMITE = _env_int("COLETOR_LIMITE", 300, 1, 1000)
+COLETOR_INTERVALO_MINUTOS = _env_int("COLETOR_INTERVALO_MINUTOS", 60, 5, 1440)
+COLETOR_AUTOMATICO = _env_bool("COLETOR_AUTOMATICO", True)
+RATE_LIMIT_API_POR_MINUTO = _env_int("RATE_LIMIT_API_POR_MINUTO", 180, 30, 10000)
+PUBLIC_BASE_URL = _validar_public_base_url(os.environ.get("PUBLIC_BASE_URL", ""))
+# No Railway a requisição chega por proxy. Só confiamos em X-Forwarded-For
+# quando o ambiente indica Railway ou quando TRUST_PROXY_HEADERS=1 é definido
+# explicitamente; fora disso, o IP usado é o da conexão.
+TRUST_PROXY_HEADERS = _env_bool(
+    "TRUST_PROXY_HEADERS",
+    bool(os.environ.get("RAILWAY_ENVIRONMENT_NAME") or os.environ.get("RAILWAY_PROJECT_ID")),
+)
+_RATE_LIMIT_REGISTROS = defaultdict(deque)
 
 COLETOR_STATUS = {
     "automatico": False,
@@ -61,11 +149,19 @@ def executar_coleta_automatica():
         COLETOR_STATUS["ultima_erro"] = "RIOT_API_KEY não configurada"
         return
 
-    limite = int(os.environ.get("COLETOR_LIMITE", "300"))
+    ambiente = {
+        nome: os.environ[nome]
+        for nome in (
+            "PATH", "LANG", "LC_ALL", "PYTHONPATH", "DADOS_DIR",
+            "COLETOR_AUTOMATICO", "COLETOR_INTERVALO_MINUTOS", "COLETOR_LIMITE",
+        )
+        if nome in os.environ
+    }
+    ambiente["RIOT_API_KEY"] = chave
     resultado = subprocess.run(
-        [sys.executable, "coletor.py", str(limite)],
+        [sys.executable, "coletor.py", str(COLETOR_LIMITE)],
         cwd=PASTA_BACKEND_AUTOMATICO,
-        env={**os.environ, "RIOT_API_KEY": chave},
+        env=ambiente,
         capture_output=True,
         text=True,
         timeout=1800,
@@ -79,20 +175,13 @@ def executar_coleta_automatica():
 
 async def tarefa_coleta_automatica():
     chave = os.environ.get("RIOT_API_KEY", "").strip()
-    habilitada = (
-        chave
-        and os.environ.get("COLETOR_AUTOMATICO", "1").strip().lower()
-        not in ("0", "false", "no")
-    )
+    habilitada = bool(chave and COLETOR_AUTOMATICO)
     COLETOR_STATUS["automatico"] = bool(habilitada)
     if not habilitada:
         COLETOR_STATUS["ultima_erro"] = "RIOT_API_KEY não configurada"
         return
 
-    intervalo = max(
-        int(os.environ.get("COLETOR_INTERVALO_MINUTOS", "60")),
-        5,
-    )
+    intervalo = COLETOR_INTERVALO_MINUTOS
     await asyncio.sleep(30)
     while True:
         async with COLETOR_LOCK:
@@ -100,8 +189,8 @@ async def tarefa_coleta_automatica():
                 COLETOR_STATUS["em_execucao"] = True
                 try:
                     await asyncio.to_thread(executar_coleta_automatica)
-                except Exception as exc:
-                    COLETOR_STATUS["ultima_erro"] = str(exc)
+                except Exception:
+                    COLETOR_STATUS["ultima_erro"] = "Falha na última atualização automática"
                 finally:
                     COLETOR_STATUS["em_execucao"] = False
         await asyncio.sleep(intervalo * 60)
@@ -127,22 +216,69 @@ app = FastAPI(
     openapi_url=None,
 )
 
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.environ.get(
-        "ALLOWED_HOSTS",
-        "127.0.0.1,localhost",
-    ).split(",")
-    if host.strip()
-]
-if not ALLOWED_HOSTS:
-    raise RuntimeError("ALLOWED_HOSTS precisa conter ao menos um host permitido.")
+ALLOWED_HOSTS = _validar_allowed_hosts(
+    os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost")
+)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 
 
-@app.middleware("http")
-async def adicionar_cabecalhos_seguranca(request: Request, call_next):
-    response = await call_next(request)
+def _ip_cliente(request: Request):
+    if TRUST_PROXY_HEADERS:
+        encaminhado = request.headers.get("x-forwarded-for", "").split(",", 1)[0].strip()
+        try:
+            return str(ipaddress.ip_address(encaminhado))
+        except ValueError:
+            pass
+    return request.client.host if request.client else "desconhecido"
+
+
+def _rate_limit_excedido(request: Request):
+    """Janela deslizante em memória, por IP e tipo de rota.
+
+    É uma proteção simples para uma instância; se o serviço escalar para
+    várias réplicas, o limite ideal passa a ser no edge/Redis. O teto padrão
+    é alto para não bloquear navegação normal nem o monitoramento.
+    """
+    caminho = request.url.path
+    if not caminho.startswith("/api/"):
+        return False
+    limite = 60 if caminho in ("/api/ping", "/api/coleta/status") else RATE_LIMIT_API_POR_MINUTO
+    chave = (_ip_cliente(request), "status" if limite == 60 else "api")
+    agora = time.monotonic()
+    if chave not in _RATE_LIMIT_REGISTROS and len(_RATE_LIMIT_REGISTROS) >= 10000:
+        expiradas = [
+            k for k, v in _RATE_LIMIT_REGISTROS.items()
+            if not v or v[-1] <= agora - 60
+        ]
+        for expirada in expiradas:
+            _RATE_LIMIT_REGISTROS.pop(expirada, None)
+        if len(_RATE_LIMIT_REGISTROS) >= 10000:
+            return True
+    registros = _RATE_LIMIT_REGISTROS[chave]
+    while registros and registros[0] <= agora - 60:
+        registros.popleft()
+    if len(registros) >= limite:
+        return True
+    registros.append(agora)
+    return False
+
+
+def _cache_control(request: Request, status_code=200):
+    if status_code >= 400:
+        return "no-store"
+    caminho = request.url.path
+    if caminho in ("/api/ping", "/api/coleta/status"):
+        return "no-store"
+    if caminho.startswith("/api/"):
+        return "public, max-age=60, stale-while-revalidate=300"
+    if caminho == "/sitemap.xml":
+        return "public, max-age=3600"
+    if caminho.endswith((".css", ".js", ".svg", ".png", ".jpg", ".jpeg", ".webp", ".ico")):
+        return "public, max-age=3600"
+    return "no-cache"
+
+
+def _aplicar_cabecalhos_seguranca(request: Request, response):
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "img-src 'self' data: https://ddragon.leagueoflegends.com "
@@ -160,14 +296,42 @@ async def adicionar_cabecalhos_seguranca(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = (
-        "camera=(), microphone=(), geolocation=()"
+        "camera=(), microphone=(), geolocation=(), payment=(), usb=(), "
+        "magnetometer=(), gyroscope=(), accelerometer=()"
     )
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.headers["Cache-Control"] = _cache_control(request, response.status_code)
+    proto = request.headers.get("x-forwarded-proto", "").split(",", 1)[0].strip().lower()
+    if request.url.scheme == "https" or (TRUST_PROXY_HEADERS and proto == "https"):
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
     return response
+
+
+@app.middleware("http")
+async def adicionar_cabecalhos_seguranca(request: Request, call_next):
+    if _rate_limit_excedido(request):
+        response = JSONResponse(
+            status_code=429,
+            content={"detail": "Muitas requisições. Tente novamente em instantes."},
+            headers={"Retry-After": "60"},
+        )
+        return _aplicar_cabecalhos_seguranca(request, response)
+    response = await call_next(request)
+    return _aplicar_cabecalhos_seguranca(request, response)
 
 
 # Tratador de erro global: se QUALQUER rota falhar ao falar com o Data Dragon,
 # cai aqui e devolve um erro 502 legível, em vez de quebrar o servidor.
 # (502 = "o servidor de que dependo falhou")
+@app.exception_handler(DadosExternosInvalidos)
+async def erro_dados_externos(request: Request, exc: DadosExternosInvalidos):
+    return JSONResponse(
+        status_code=502,
+        content={"detail": "Não foi possível falar com o Data Dragon"},
+    )
+
+
 @app.exception_handler(httpx.HTTPError)
 async def erro_data_dragon(request: Request, exc: httpx.HTTPError):
     return JSONResponse(
@@ -184,11 +348,9 @@ def ping():
 
 @app.get("/api/coleta/status")
 def status_coleta():
-    # Visibilidade dos dados no disco (Volume no Railway): quantas partidas
-    # estao guardadas, tamanho do arquivo e espaco livre no volume. Permite
-    # acompanhar a saude da coleta sem abrir o painel do Railway.
+    # Status público minimizado: mantém a contagem usada pelo monitoramento,
+    # sem expor caminho do volume, tamanho de arquivo ou disco.
     dados = carregar_estatisticas()
-    disco = shutil.disk_usage(PASTA_DADOS)
     return {
         "automatico": COLETOR_STATUS["automatico"],
         "em_execucao": COLETOR_STATUS["em_execucao"],
@@ -203,10 +365,6 @@ def status_coleta():
         "dados": {
             "partidas": dados.get("partidas", 0),
             "atualizado": dados.get("atualizado"),
-            "arquivo_bytes": ARQUIVO_STATS.stat().st_size if ARQUIVO_STATS.exists() else 0,
-            "pasta": str(PASTA_DADOS),
-            "disco_total_mb": round(disco.total / 1024 / 1024, 1),
-            "disco_livre_mb": round(disco.free / 1024 / 1024, 1),
         },
     }
 
@@ -416,7 +574,7 @@ def _formatar_pathing_real(stats_campeao):
 
 # {nome} é um parâmetro de caminho: /api/campeao/wukong ou /api/campeao/MonkeyKing
 @app.get("/api/campeao/{nome}")
-async def detalhar_campeao(nome: str):
+async def detalhar_campeao(nome: str = PathParam(..., min_length=1, max_length=64)):
 
     campeao = await obter_campeao(nome)
 
@@ -788,7 +946,7 @@ async def detalhar_campeao(nome: str):
 
 
 @app.get("/api/campeao/{nome}/mapa")
-async def obter_mapa_calor(nome: str):
+async def obter_mapa_calor(nome: str = PathParam(..., min_length=1, max_length=64)):
     id_campeao = await resolver_id(nome)
     if id_campeao is None:
         raise HTTPException(status_code=404, detail="Campeão não encontrado")
@@ -828,8 +986,13 @@ async def obter_mapa_calor(nome: str):
 # Itens pelos ids: /api/itens?ids=3057,3044,3051
 # Query(...) significa que o parâmetro é obrigatório
 @app.get("/api/itens")
-async def listar_itens(ids: str = Query(..., description="ids separados por vírgula")):
-    lista_de_ids = [i.strip() for i in ids.split(",") if i.strip()]
+async def listar_itens(
+    ids: str = Query(..., min_length=1, max_length=220, description="ids separados por vírgula"),
+):
+    brutos = [i.strip() for i in ids.split(",") if i.strip()]
+    if len(brutos) > 20 or any(not re.fullmatch(r"\d{1,10}", i) for i in brutos):
+        raise HTTPException(status_code=422, detail="Informe até 20 ids numéricos de itens.")
+    lista_de_ids = list(dict.fromkeys(brutos))
     return await obter_itens_por_ids(lista_de_ids)
 
 
@@ -913,7 +1076,10 @@ async def destaques():
 # Busca por nome: /api/itens/buscar?nome=sheen
 # E com limite de ouro: /api/itens/buscar?nome=&max_ouro=1000
 @app.get("/api/itens/buscar")
-async def procurar_itens(nome: str = "", max_ouro: int | None = None):
+async def procurar_itens(
+    nome: str = Query("", max_length=64),
+    max_ouro: int | None = Query(None, ge=0, le=10000),
+):
     return await buscar_itens(nome, max_ouro)
 
 
@@ -925,9 +1091,13 @@ async def procurar_itens(nome: str = "", max_ouro: int | None = None):
 @app.get("/sitemap.xml")
 async def sitemap(request: Request):
     dados = carregar_estatisticas()
-    base = str(request.base_url).rstrip("/")
+    base = PUBLIC_BASE_URL or str(request.base_url).rstrip("/")
+    if not PUBLIC_BASE_URL and TRUST_PROXY_HEADERS:
+        proto = request.headers.get("x-forwarded-proto", "").split(",", 1)[0].strip().lower()
+        if proto == "https" and base.startswith("http://"):
+            base = "https://" + base.removeprefix("http://")
     atualizado = dados.get("atualizado", "")
-    lastmod = atualizado[:10] if atualizado else ""
+    lastmod = atualizado[:10] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(atualizado)[:10]) else ""
     paginas = ["", "campeoes.html", "rotas.html", "sobre.html", "privacidade.html", "termos.html", "contato.html"]
     linhas = [
         '<?xml version="1.0" encoding="UTF-8"?>',
@@ -935,17 +1105,17 @@ async def sitemap(request: Request):
     ]
     for pagina in paginas:
         linhas.append("  <url>")
-        linhas.append(f"    <loc>{base}/{pagina}</loc>")
+        linhas.append(f"    <loc>{escapar_xml(base + '/' + pagina)}</loc>")
         if lastmod:
-            linhas.append(f"    <lastmod>{lastmod}</lastmod>")
+            linhas.append(f"    <lastmod>{escapar_xml(lastmod)}</lastmod>")
         linhas.append("  </url>")
     for id_campeao, stats in sorted(dados.get("campeoes", {}).items()):
         if stats.get("jogos", 0) < MIN_JOGOS:
             continue
         linhas.append("  <url>")
-        linhas.append(f"    <loc>{base}/campeao.html?id={id_campeao}</loc>")
+        linhas.append(f"    <loc>{escapar_xml(base + '/campeao.html?id=' + quote(str(id_campeao), safe=''))}</loc>")
         if lastmod:
-            linhas.append(f"    <lastmod>{lastmod}</lastmod>")
+            linhas.append(f"    <lastmod>{escapar_xml(lastmod)}</lastmod>")
         linhas.append("  </url>")
     linhas.append("</urlset>")
     return Response(
@@ -992,7 +1162,9 @@ app.mount("/", StaticFiles(directory=PASTA_FRONTEND, html=True), name="frontend"
 # caminho — sem isso, os dados coletados somem a cada redeploy, porque o
 # disco do container e descartado (foi assim que o site caiu de ~2.279 para
 # 1.392 partidas em 03/12/2026).
-PASTA_DADOS = Path(os.environ.get("DADOS_DIR") or Path(__file__).resolve().parent / "data")
+PASTA_DADOS = _validar_dados_dir(
+    os.environ.get("DADOS_DIR") or Path(__file__).resolve().parent / "data"
+)
 ARQUIVO_STATS = PASTA_DADOS / "estatisticas.json"
 # Copia de seguranca que vem no repo (backend/data/estatisticas.json).
 # A semente fica em data_seed (nunca sob o ponto de montagem do Volume,
