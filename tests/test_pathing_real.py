@@ -178,12 +178,13 @@ class MarcadorPathingTest(unittest.TestCase):
                 ARQ_RECOMENDACOES=dados_dir / "recomendacoes_vistas.txt",
                 ARQ_HABILIDADES=dados_dir / "habilidades_vistas.txt",
                 ARQ_SITUACOES=dados_dir / "situacoes_vistas.txt",
+                ARQ_SUPORTE=dados_dir / "suporte_vistas.txt",
                 ARQ_PATHING=dados_dir / "pathing_vistas.txt",
             ):
                 carregado = coletor.carregar()
                 self.assertEqual(carregado[-1], set())
 
-                stats, vistas, timelines, recomendacoes, habilidades, situacoes, _ = carregado
+                stats, vistas, timelines, recomendacoes, habilidades, situacoes, suporte, _ = carregado
                 coletor.salvar(
                     stats,
                     vistas,
@@ -191,6 +192,7 @@ class MarcadorPathingTest(unittest.TestCase):
                     recomendacoes,
                     habilidades,
                     situacoes,
+                    suporte,
                     {"BR1_1"},
                 )
                 self.assertEqual(
@@ -213,6 +215,7 @@ class MarcadorPathingTest(unittest.TestCase):
                 resultado = coletor._mesclar_semente(
                     stats_vazias(),
                     {"a"},
+                    set(),
                     set(),
                     set(),
                     set(),
