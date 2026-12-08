@@ -377,16 +377,54 @@ def status_coleta():
     }
 
 
+# Rotas públicas da API. A selva continua na linha do topo do campeão
+# (compatibilidade total); o suporte vive em rotas.UTILITY (PR 1).
+ROTAS_API = {"selva": "JUNGLE", "suporte": "UTILITY"}
+
+
+def _linha_rota(stats_campeao, rota):
+    """Linha de estatísticas da rota pedida, ou {} se ainda não houver."""
+    if not isinstance(stats_campeao, dict):
+        return {}
+    if rota == "selva":
+        return stats_campeao
+    rotas = stats_campeao.get("rotas", {})
+    linha = rotas.get(ROTAS_API[rota], {}) if isinstance(rotas, dict) else {}
+    return linha if isinstance(linha, dict) else {}
+
+
+def _metricas_medias_rota(linha):
+    """Médias ponderadas das métricas por lado (visão, wards, cura...)."""
+    somas = {}
+    amostras = {}
+    for fonte in linha.get("por_lado", {}).values():
+        if not isinstance(fonte, dict):
+            continue
+        for chave, valor in fonte.get("metricas", {}).items():
+            quantidade = fonte.get("amostras_metricas", {}).get(chave, 0)
+            if isinstance(valor, (int, float)) and quantidade:
+                somas[chave] = somas.get(chave, 0) + valor
+                amostras[chave] = amostras.get(chave, 0) + quantidade
+    return {
+        chave: round(somas[chave] / amostras[chave], 1)
+        for chave in sorted(somas)
+        if amostras.get(chave)
+    }
+
+
 # Lista com todos os campeões
 @app.get("/api/campeoes")
-async def listar_campeoes():
+async def listar_campeoes(
+    rota: str = Query("selva", pattern="^(selva|suporte)$"),
+):
     campeoes = await obter_campeoes()
     dados = carregar_estatisticas()
     total = max(dados.get("partidas", 0), 1)
     estatisticas = dados.get("campeoes", {})
     resultado = []
     for campeao in campeoes:
-        stats = estatisticas.get(campeao["id"], {})
+        stats_topo = estatisticas.get(campeao["id"], {})
+        stats = _linha_rota(stats_topo, rota)
         jogos = stats.get("jogos", 0)
         por_lado = {}
         for lado, linha in stats.get("por_lado", {}).items():
@@ -407,7 +445,8 @@ async def listar_campeoes():
                 if jogos >= MIN_JOGOS else None
             ),
             "pick": round(jogos / (total * 2) * 100, 1) if jogos else 0,
-            "ban": round(stats.get("bans", 0) / total * 100, 1),
+            # Ban não tem rota: sempre o ban geral do topo do campeão.
+            "ban": round(stats_topo.get("bans", 0) / total * 100, 1),
             "amostra_build": stats.get("builds_partidas", 0),
             "amostra_runas": stats.get("runas_partidas", 0),
             "amostra_habilidades": sum(
@@ -582,7 +621,10 @@ def _formatar_pathing_real(stats_campeao):
 
 # {nome} é um parâmetro de caminho: /api/campeao/wukong ou /api/campeao/MonkeyKing
 @app.get("/api/campeao/{nome}")
-async def detalhar_campeao(nome: str = PathParam(..., min_length=1, max_length=64)):
+async def detalhar_campeao(
+    nome: str = PathParam(..., min_length=1, max_length=64),
+    rota: str = Query("selva", pattern="^(selva|suporte)$"),
+):
 
     campeao = await obter_campeao(nome)
 
@@ -604,6 +646,7 @@ async def detalhar_campeao(nome: str = PathParam(..., min_length=1, max_length=6
     fraco = []
     fonte_matchups = "dados"
     stats_campeao = {}
+    por_id = {}
 
     dados = carregar_estatisticas()
     if dados:
@@ -613,8 +656,10 @@ async def detalhar_campeao(nome: str = PathParam(..., min_length=1, max_length=6
             1
         )
 
-        stats = dados["campeoes"].get(campeao["id"])
-        stats_campeao = stats or {}
+        stats_topo = dados["campeoes"].get(campeao["id"]) or {}
+        linha = _linha_rota(stats_topo, rota)
+        stats = linha or None
+        stats_campeao = linha
 
         if stats and stats["jogos"] >= MIN_JOGOS:
             jogos = stats["jogos"]
@@ -633,7 +678,7 @@ async def detalhar_campeao(nome: str = PathParam(..., min_length=1, max_length=6
             )
 
             ban = round(
-                stats["bans"]
+                stats_topo.get("bans", 0)
                 / total
                 * 100,
                 1
@@ -702,7 +747,7 @@ async def detalhar_campeao(nome: str = PathParam(..., min_length=1, max_length=6
         fraco = confrontos_fracos[:4]
         fonte_matchups = "dados" if confrontos_validos else "sem_dados"
 
-    elif campeao["id"] in EXEMPLO:
+    elif rota == "selva" and campeao["id"] in EXEMPLO:
 
         win, pick, ban = EXEMPLO[
             campeao["id"]
@@ -724,7 +769,7 @@ async def detalhar_campeao(nome: str = PathParam(..., min_length=1, max_length=6
 
     itens_10_min = []
     for chave, quantidade in sorted(
-        stats_campeao.get("itens_10_min", {}).items(),
+        (stats_campeao.get("itens_10_min", {}) if rota == "selva" else {}).items(),
         key=lambda item: (-item[1], item[0]),
     )[:3]:
         itens = await obter_itens_por_ids([chave])
@@ -781,7 +826,7 @@ async def detalhar_campeao(nome: str = PathParam(..., min_length=1, max_length=6
             ("Lobos", "2:58"), ("Blue", "3:40"), ("Gromp", "4:18"),
         ],
     }
-    rota = perfis_clear.get(
+    rota_clear = perfis_clear.get(
         campeao["id"],
         [
             ("Red" if "Fighter" in classes or "Assassin" in classes else "Blue", "0:38"),
@@ -794,8 +839,8 @@ async def detalhar_campeao(nome: str = PathParam(..., min_length=1, max_length=6
     )
     clear = [
         {"nome": nome, "tempo": tempo, "imagem": IMAGENS_ACAMPAMENTOS[nome]}
-        for nome, tempo in rota
-    ]
+        for nome, tempo in rota_clear
+    ] if rota == "selva" else []
     skills = [
         {
             "tecla": habilidade["tecla"],
@@ -940,7 +985,9 @@ async def detalhar_campeao(nome: str = PathParam(..., min_length=1, max_length=6
         "paginas_runas": paginas_runas,
         "amostra_runas": stats_campeao.get("runas_partidas", 0),
         "clear": clear,
-        "pathing_real": _formatar_pathing_real(stats_campeao),
+        "pathing_real": (
+            _formatar_pathing_real(stats_campeao) if rota == "selva" else None
+        ),
         "forte": forte,
         "fraco": fraco,
         "fonte_matchups": fonte_matchups,
@@ -950,17 +997,48 @@ async def detalhar_campeao(nome: str = PathParam(..., min_length=1, max_length=6
         "fonte_recomendacoes": fonte_recomendacoes,
         "situacoes_lado": situacoes_lado,
         "situacoes_confrontos": situacoes_confrontos,
+        **(
+            {
+                "rota": rota,
+                "metricas_suporte": _metricas_medias_rota(stats_campeao),
+                "sinergias": [
+                    {
+                        **por_id[adc],
+                        "jogos": sinergia.get("jogos", 0),
+                        "win": (
+                            round(
+                                sinergia.get("vitorias", 0)
+                                / sinergia["jogos"] * 100,
+                                1,
+                            )
+                            if sinergia.get("jogos") else None
+                        ),
+                    }
+                    for adc, sinergia in sorted(
+                        stats_campeao.get("sinergias", {}).items(),
+                        key=lambda item: (-item[1].get("jogos", 0), item[0]),
+                    )
+                    if adc in por_id
+                ],
+            }
+            if rota == "suporte" else {}
+        ),
     }
 
 
 @app.get("/api/campeao/{nome}/mapa")
-async def obter_mapa_calor(nome: str = PathParam(..., min_length=1, max_length=64)):
+async def obter_mapa_calor(
+    nome: str = PathParam(..., min_length=1, max_length=64),
+    rota: str = Query("selva", pattern="^(selva|suporte)$"),
+):
     id_campeao = await resolver_id(nome)
     if id_campeao is None:
         raise HTTPException(status_code=404, detail="Campeão não encontrado")
 
     dados = carregar_estatisticas()
-    estatisticas = dados.get("campeoes", {}).get(id_campeao, {})
+    estatisticas = _linha_rota(
+        dados.get("campeoes", {}).get(id_campeao, {}), rota
+    )
     mapa = estatisticas.get("mapa_calor", {})
 
     def pontos(contagens):
@@ -988,6 +1066,7 @@ async def obter_mapa_calor(nome: str = PathParam(..., min_length=1, max_length=6
         "total_abates": sum(abates.values()),
         "movimentacao": pontos(mapa.get("movimentacao", {})),
         "abates": pontos(abates),
+        **({"rota": rota} if rota == "suporte" else {}),
     }
 
 
@@ -1053,7 +1132,9 @@ async def listar_itens_mais_observados_na_selva():
 
 
 @app.get("/api/destaques")
-async def destaques():
+async def destaques(
+    rota: str = Query("selva", pattern="^(selva|suporte)$"),
+):
     por_id = {c["id"]: c for c in await obter_campeoes()}
 
     versao = await obter_versao()
@@ -1062,15 +1143,21 @@ async def destaques():
         # DADOS REAIS: calcula as taxas a partir das contagens do coletor
         total = max(dados["partidas"], 1)
         linhas = []
-        for id_, s in dados["campeoes"].items():
-            if id_ in por_id and s["jogos"] >= MIN_JOGOS:
+        for id_, topo in dados["campeoes"].items():
+            s = _linha_rota(topo, rota)
+            if id_ in por_id and s.get("jogos", 0) >= MIN_JOGOS:
                 win = s["vitorias"] / s["jogos"] * 100
-                pick = s["jogos"] / (total * 2) * 100  # 2 junglers por partida
-                ban = s["bans"] / total * 100
+                pick = s["jogos"] / (total * 2) * 100  # 2 por rota/partida
+                ban = topo.get("bans", 0) / total * 100
                 linhas.append((id_, win, pick, ban))
         linhas.sort(key=lambda l: l[2], reverse=True)  # mais jogados primeiro
         linhas = linhas[:9]
         info = {"exemplo": False, "partidas": total, "atualizado": dados.get("atualizado"), "versao": versao}
+        if rota == "suporte":
+            info["rota"] = rota
+    elif rota == "suporte":
+        linhas = []
+        info = {"exemplo": False, "rota": rota, "versao": versao}
     else:
         linhas = [(i, *v) for i, v in EXEMPLO.items() if i in por_id]
         info = {"exemplo": True, "versao": versao}
