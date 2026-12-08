@@ -6,8 +6,8 @@
 <title data-i18n="title.campeao">JungleGG | Campeão</title>
 <link rel="icon" href="assets/logo.svg?v=2" type="image/svg+xml">
 
-<link rel="stylesheet" href="css/style.css">
-<link rel="stylesheet" href="css/campeao.css?v=5">
+<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/campeao.css?v=6">
 <link rel="stylesheet" href="css/idioma.css?v=1">
   <!-- Google AdSense: verificação de propriedade e anúncios -->
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9219474496914249"
@@ -29,9 +29,15 @@
       <a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a>
       <a href="sobre.html" data-i18n="nav.sobre">Sobre</a>
     </nav>
-    <div class="idioma" role="group" aria-label="Idioma / Language">
-      <button type="button" data-lang="pt" aria-pressed="true">PT</button>
-      <button type="button" data-lang="en" aria-pressed="false">EN</button>
+    <div class="navbar__acoes">
+      <div class="rota-seletor" role="group" aria-label="Rota" data-i18n-aria-label="rota.aria">
+        <button type="button" data-rota="selva" aria-pressed="true" data-i18n="rota.selva">Jungle</button>
+        <button type="button" data-rota="suporte" aria-pressed="false" data-i18n="rota.suporte">Suporte</button>
+      </div>
+      <div class="idioma" role="group" aria-label="Idioma / Language">
+        <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
     </div>
   </div>
 </header>
@@ -66,6 +72,7 @@
 
 </section>
 
+
 <section class="champion-stats">
 
   <article class="stat-card">
@@ -93,6 +100,21 @@
 
 <section id="resumo-30s" class="resumo-30s" aria-label="Resumo em 30 segundos" data-i18n-aria-label="ch.resumoAria" aria-live="polite"></section>
 
+<section class="conteudo-campeao duas-colunas" id="suporte-secao" hidden>
+  <article class="card-ui">
+    <span class="secao-etiqueta" data-i18n="ch.secSuporte">Bot lane</span>
+    <h2 data-i18n="ch.metricasSuporteTitulo">Métricas de suporte</h2>
+    <small id="fonte-metricas-suporte" class="fonte-matchup"></small>
+    <div id="metricas-suporte" class="situacao-metricas"></div>
+  </article>
+  <article class="card-ui">
+    <span class="secao-etiqueta" data-i18n="ch.secSinergia">Dupla da bot lane</span>
+    <h2 data-i18n="ch.sinergiaTitulo">Sinergia com ADC</h2>
+    <small class="fonte-matchup" data-i18n="ch.sinergiaDesc">Win rate junto de cada ADC aliado (mínimo de 5 partidas).</small>
+    <div id="sinergias" class="matchups"></div>
+  </article>
+</section>
+
 <nav class="campeao-nav" aria-label="Navegação da página do campeão" data-i18n-aria-label="ch.navAria">
   <a href="#guia" data-i18n="ch.navGuia">Guia</a>
   <a href="#builds" data-i18n="ch.navBuilds">Builds e runas</a>
@@ -102,7 +124,7 @@
 </nav>
 
 <section class="conteudo-campeao" id="guia" aria-label="Guia do campeão">
-  <article class="card-ui card-ui--clear">
+  <article class="card-ui card-ui--clear" id="card-clear">
 
     <div class="card-header">
       <div>
@@ -161,7 +183,7 @@
       <div>
         <span class="secao-etiqueta" data-i18n="ch.ctxPartida">Contexto da partida</span>
         <h2 data-i18n="ch.prepTitulo">Preparação por lado e confronto</h2>
-        <p class="situacao-descricao" data-i18n="ch.prepDesc">
+        <p class="situacao-descricao" id="prep-desc" data-i18n="ch.prepDesc">
           Escolha o lado e o jungler inimigo para ver resultados, builds e runas observados.
         </p>
       </div>
@@ -174,7 +196,7 @@
           </select>
         </label>
         <label>
-          <span data-i18n="ch.junglerInimigo">Jungler inimigo</span>
+          <span id="adv-label" data-i18n="ch.junglerInimigo">Jungler inimigo</span>
           <select id="situacao-adversario" aria-label="Jungler adversário" data-i18n-aria-label="ch.advAria">
             <option value="" data-i18n="ch.todosConfrontos">Todos os confrontos</option>
           </select>
@@ -190,7 +212,7 @@
 
   <article class="card-ui matchup-card matchup-card--bom">
 
-    <span class="secao-etiqueta" data-i18n="ch.vantagem">Vantagem no jungle</span>
+    <span class="secao-etiqueta" id="vantagem-etiqueta" data-i18n="ch.vantagem">Vantagem no jungle</span>
     <h2 data-i18n="ch.forteContra">Forte Contra</h2>
     <small id="fonte-forte" class="fonte-matchup" data-i18n="ch.forteFonte">Calculando confrontos...</small>
 
@@ -213,8 +235,8 @@
 <section class="conteudo-campeao" id="mapa-presenca">
   <article class="card-ui">
     <span class="secao-etiqueta" data-i18n="ch.rotacao">Rotação pelo mapa</span>
-    <h2 data-i18n="ch.mapaTitulo">Mapa de presença do jungler</h2>
-    <p class="mapa-descricao" data-i18n="ch.mapaDesc">
+    <h2 id="mapa-titulo" data-i18n="ch.mapaTitulo">Mapa de presença do jungler</h2>
+    <p class="mapa-descricao" id="mapa-desc" data-i18n="ch.mapaDesc">
       Posições amostradas aproximadamente uma vez por minuto. A camada de abates
       marca eliminações com participação do jungler, não necessariamente ganks.
     </p>
@@ -277,9 +299,9 @@
   </p>
 </footer>
 
-<script src="js/i18n.js?v=1"></script>
+<script src="js/i18n.js?v=2"></script>
 <script src="js/seguranca.js?v=1"></script>
-<script src="js/campeao.js?v=10"></script>
+<script src="js/campeao.js?v=11"></script>
 
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5b431ed7894144df900553e0594950d7"}'></script><!-- End Cloudflare Web Analytics -->
 </body>

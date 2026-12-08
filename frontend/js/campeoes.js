@@ -21,6 +21,8 @@ const semAcentos = (texto) => texto
   .toLocaleLowerCase("pt-BR");
 
 let campeoes = [];
+let rota = new URLSearchParams(location.search).get("rota") === "suporte" ? "suporte" : "selva";
+const linkCampeao = (id) => "campeao.html?id=" + encodeURIComponent(id) + (rota === "suporte" ? "&rota=suporte" : "");
 const grade = $("#grade-campeoes");
 const busca = $("#busca-campeao");
 const filtroClasse = $("#filtro-classe");
@@ -41,7 +43,7 @@ function desenharDestaques() {
     );
     const winClass = campeao.win >= 50 ? "bom" : "ruim";
     return `
-      <a class="destaque-campeao" href="campeao.html?id=${encodeURIComponent(campeao.id)}">
+      <a class="destaque-campeao" href="${linkCampeao(campeao.id)}">
         <img class="destaque-campeao__splash" src="${arte}" alt="" aria-hidden="true" loading="lazy" decoding="async">
         <div class="destaque-campeao__topo">
           <span class="destaque-campeao__posicao">0${indice + 1}</span>
@@ -103,7 +105,7 @@ function desenharCampeoes() {
     const arte = escapar(splashArt(campeao.id));
     const classes = campeao.classes.map((classe_) => I18N.classe(classe_));
     const classesTexto = escapar(classes.join(" · "));
-    const href = `campeao.html?id=${encodeURIComponent(campeao.id)}`;
+    const href = linkCampeao(campeao.id);
     const temAmostra = campeao.jogos >= 30 && campeao.win != null;
     const winClass = temAmostra
       ? campeao.win >= 50 ? "bom" : "ruim"
@@ -147,8 +149,8 @@ async function carregarCampeoes() {
   grade.innerHTML = '<div class="card card--esqueleto" aria-hidden="true"></div>'.repeat(6);
   try {
     const [respostaCampeoes, respostaDestaques] = await Promise.all([
-      fetch("/api/campeoes"),
-      fetch("/api/destaques"),
+      fetch("/api/campeoes?rota=" + rota),
+      fetch("/api/destaques?rota=" + rota),
     ]);
     if (!respostaCampeoes.ok) throw new Error(`Lista de campeões: HTTP ${respostaCampeoes.status}`);
     if (!respostaDestaques.ok) throw new Error(`Estatísticas: HTTP ${respostaDestaques.status}`);
@@ -185,6 +187,29 @@ ordenar.addEventListener("change", desenharCampeoes);
 
 // Troca de idioma: recarrega o catálogo e redesenha tudo no novo idioma,
 // sem recarregar a página.
-document.addEventListener("junglegg:lang", () => carregarCampeoes());
+// Toggle Jungle | Suporte no header: troca textos, URL e dados
+function aplicarRota() {
+  document.querySelectorAll(".rota-seletor button").forEach((b) =>
+    b.setAttribute("aria-pressed", b.dataset.rota === rota));
+  const sup = rota === "suporte";
+  $("#dir-titulo").textContent = I18N.t(sup ? "dir.tituloSuporte" : "dir.titulo");
+  $("#dir-subtitulo").textContent = I18N.t(sup ? "dir.subtituloSuporte" : "dir.subtitulo");
+  $("#dir-encontre").textContent = I18N.t(sup ? "dir.encontreSuporte" : "dir.encontre");
+  $("#titulo-lista").textContent = I18N.t(sup ? "dir.todosTituloSuporte" : "dir.todosTitulo");
+}
+document.querySelectorAll(".rota-seletor button").forEach((b) =>
+  b.addEventListener("click", () => {
+    if (b.dataset.rota === rota) return;
+    rota = b.dataset.rota;
+    const url = new URL(location.href);
+    if (rota === "suporte") url.searchParams.set("rota", "suporte");
+    else url.searchParams.delete("rota");
+    history.replaceState(null, "", url);
+    aplicarRota();
+    carregarCampeoes();
+  }));
+aplicarRota();
+
+document.addEventListener("junglegg:lang", () => { aplicarRota(); carregarCampeoes(); });
 
 carregarCampeoes();

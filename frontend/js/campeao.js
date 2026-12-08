@@ -4,6 +4,8 @@ const { escapar: esc, urlImagemSegura, numeroSeguro } = window.JungleSeguranca;
 const params = new URLSearchParams(location.search);
 
 const id = params.get("id");
+const rota = params.get("rota") === "suporte" ? "suporte" : "selva";
+const ehSuporte = rota === "suporte";
 let dadosMapa = null;
 let camadaMapa = "movimentacao";
 
@@ -48,13 +50,13 @@ async function carregar(){
         <section class="erro">
           <h1>${I18N.t("cj.selecione")}</h1>
           <p>${I18N.t("cj.selecioneDesc")}</p>
-          <a class="botao-secundario" href="campeoes.html">${I18N.t("cj.verCampeoes")}</a>
+          <a class="botao-secundario" href="campeoes.html${ehSuporte ? "?rota=suporte" : ""}">${I18N.t("cj.verCampeoes")}</a>
         </section>`;
       return;
     }
 
     const r =
-      await fetch(`/api/campeao/${encodeURIComponent(id)}`);
+      await fetch(`/api/campeao/${encodeURIComponent(id)}?rota=${rota}`);
 
     if(r.status === 404){
       document.querySelector("main").innerHTML = `
@@ -109,7 +111,7 @@ async function carregar(){
       tier(c.win);
 
     // Resumo em 30 segundos: o essencial sem rolar a pagina
-    const rotaResumo = (c.clear || [])
+    const rotaResumo = ehSuporte ? "" : (c.clear || [])
       .map((camp) => I18N.nomeAcampamento(camp.nome)).join(" → ");
     const buildTopo = (c.builds?.[0]?.itens || c.build || [])
       .map((item) => item.nome).join(", ");
@@ -117,11 +119,63 @@ async function carregar(){
     const partesResumo = [];
     if (c.win != null) partesResumo.push(I18N.t("cj.resumoWin", { win: pct(c.win), n: c.jogos }));
     if (rotaResumo) partesResumo.push(I18N.t("cj.resumoClear", { rota: rotaResumo }));
+    if (ehSuporte && c.metricas_suporte?.visao_por_minuto != null)
+      partesResumo.push(I18N.t("cj.resumoVisao", { v: numero(c.metricas_suporte.visao_por_minuto) }));
     if (buildTopo) partesResumo.push(I18N.t("cj.resumoBuild", { itens: buildTopo }));
     if (runaTopo) partesResumo.push(I18N.t("cj.resumoRuna", { runa: runaTopo }));
     $("#resumo-30s").innerHTML = partesResumo.length
       ? `<strong>${I18N.t("cj.resumoTitulo")}</strong> ${partesResumo.map(esc).join(" · ")}.${c.jogos < 30 ? I18N.t("cj.resumoAmostra") : ""}`
       : `<strong>${I18N.t("cj.resumoTitulo")}</strong> ${I18N.t("cj.resumoSemDados")}`;
+
+    // Visão suporte: sem clear/patch da jungle; entram métricas e sinergias
+    if (ehSuporte) {
+      $("#card-clear").hidden = true;
+      $("#suporte-secao").hidden = false;
+      $("#prep-desc").textContent = I18N.t("ch.prepDescSuporte");
+      $("#adv-label").textContent = I18N.t("ch.suporteInimigo");
+      $("#situacao-adversario").setAttribute("aria-label", I18N.t("ch.advAriaSuporte"));
+      $("#vantagem-etiqueta").textContent = I18N.t("ch.vantagemSuporte");
+      $("#mapa-titulo").textContent = I18N.t("ch.mapaTituloSuporte");
+      $("#mapa-desc").textContent = I18N.t("ch.mapaDescSuporte");
+      const rotulosSuporte = [
+        ["visao_por_minuto", "cj.metricaVisao"],
+        ["visao_total", "cj.metricaVisaoTotal"],
+        ["wards_colocadas", "cj.metricaWardsColocadas"],
+        ["wards_destruidas", "cj.metricaWardsDestruidas"],
+        ["wards_controle_colocadas", "cj.metricaWardsControleColocadas"],
+        ["wards_controle_compradas", "cj.metricaWardsControleCompradas"],
+        ["cura_aliados", "cj.metricaCuraAliados"],
+        ["escudo_aliados", "cj.metricaEscudoAliados"],
+        ["tempo_cc_outros", "cj.metricaTempoCC"],
+        ["participacao_abates", "cj.metricaAbates"],
+      ];
+      const metricasSuporte = c.metricas_suporte || {};
+      const cartoes = rotulosSuporte
+        .filter(([chave]) => metricasSuporte[chave] != null)
+        .map(([chave, rotulo]) => `
+          <div class="situacao-metrica">
+            <span>${I18N.t(rotulo)}</span>
+            <strong>${numero(metricasSuporte[chave])}${chave === "participacao_abates" ? "%" : ""}</strong>
+          </div>`).join("");
+      $("#metricas-suporte").innerHTML = cartoes
+        || `<span class="dado-vazio">${I18N.t("cj.semMetricas")}</span>`;
+      $("#fonte-metricas-suporte").textContent = c.jogos
+        ? I18N.t("cj.fonteMetricasSuporte", { n: c.jogos })
+          + (c.jogos < 30 ? " " + I18N.t("cj.amostraPequenaSuporte") : "")
+        : I18N.t("cj.semAmostra");
+      const sinergias = (c.sinergias || []).filter((s) => s.jogos >= 5);
+      $("#sinergias").innerHTML = sinergias.length
+        ? sinergias.map((s) => `
+          <div class="matchup">
+            <img src="${esc(urlImagemSegura(s.icone))}" alt="${esc(s.nome)}">
+            <div class="matchup__conteudo">
+              <strong>${esc(s.nome)}</strong>
+              <small>${pct(s.win)} ${esc(I18N.t("cj.emPartidas", { n: s.jogos }))}</small>
+              ${s.jogos < 10 ? `<span class="matchup__amostra">${esc(I18N.t("cj.amostraBaixa2"))}</span>` : ""}
+            </div>
+          </div>`).join("")
+        : `<span class="dado-vazio">${I18N.t("cj.semSinergia")}</span>`;
+    }
 
     const patchs = c.itens_10_min || [];
     $("#clear-build").innerHTML = patchs.length
@@ -223,6 +277,12 @@ async function carregar(){
       caranguejos: ["cj.metricaCaranguejos", ""],
       dano_campeoes_por_minuto: ["cj.metricaDano", ""],
       wards_colocadas: ["cj.metricaWardsColocadas", ""],
+      visao_total: ["cj.metricaVisaoTotal", ""],
+      wards_controle_colocadas: ["cj.metricaWardsControleColocadas", ""],
+      wards_controle_compradas: ["cj.metricaWardsControleCompradas", ""],
+      cura_aliados: ["cj.metricaCuraAliados", ""],
+      escudo_aliados: ["cj.metricaEscudoAliados", ""],
+      tempo_cc_outros: ["cj.metricaTempoCC", ""],
     };
     const nomesObjetivos = {
       dragoes: "cj.objDragoes",
@@ -483,7 +543,7 @@ async function carregar(){
 async function carregarMapa(){
   const estado = $("#mapa-status");
   try{
-    const r = await fetch(`/api/campeao/${encodeURIComponent(id || "")}/mapa`);
+    const r = await fetch(`/api/campeao/${encodeURIComponent(id || "")}/mapa?rota=${rota}`);
     if(!r.ok) throw new Error(`status ${r.status}`);
     dadosMapa = await r.json();
     $("#mapa-imagem").src = urlImagemSegura(dadosMapa.imagem);
@@ -546,5 +606,17 @@ document.querySelectorAll(".mapa-abas button").forEach(botao => {
 // as opções do seletor — redesenhar tudo sem recarregar duplicaria esses
 // ouvintes. O ?lang= já está na URL, então o reload volta no novo idioma.
 document.addEventListener("junglegg:lang", () => location.reload());
+
+// Toggle Jungle | Suporte: recarrega o mesmo campeão na outra rota
+document.querySelectorAll(".rota-seletor button").forEach((b) => {
+  b.setAttribute("aria-pressed", b.dataset.rota === rota);
+  b.addEventListener("click", () => {
+    if (b.dataset.rota === rota || !id) return;
+    const url = new URL(location.href);
+    if (b.dataset.rota === "suporte") url.searchParams.set("rota", "suporte");
+    else url.searchParams.delete("rota");
+    location.href = url.toString();
+  });
+});
 
 carregar();
