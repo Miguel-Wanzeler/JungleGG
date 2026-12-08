@@ -30,13 +30,22 @@ class TestCspCloudflareAnalytics(unittest.TestCase):
     def test_script_src_permite_beacon_do_cloudflare(self):
         self.assertEqual(
             self.csp["script-src"],
-            ["'self'", "https://static.cloudflareinsights.com/beacon.min.js"],
+            [
+                "'self'",
+                "https://static.cloudflareinsights.com/beacon.min.js",
+                "https://pagead2.googlesyndication.com",
+            ],
         )
 
     def test_connect_src_permite_envio_ao_cloudflare(self):
         self.assertEqual(
             self.csp["connect-src"],
-            ["'self'", "https://cloudflareinsights.com"],
+            [
+                "'self'",
+                "https://cloudflareinsights.com",
+                "https://pagead2.googlesyndication.com",
+                "https://googleads.g.doubleclick.net",
+            ],
         )
 
     def test_csp_nao_libera_origens_genericas(self):
