@@ -19,7 +19,9 @@ Pode rodar várias vezes: partidas já contadas são guardadas em
 data/partidas_vistas.txt e nunca entram duas vezes. Timelines já processadas são
 registradas em data/timelines_vistas.txt; recomendações, dados situacionais e
 pathing real têm marcadores separados em data/recomendacoes_vistas.txt,
-data/situacoes_vistas.txt e data/pathing_vistas.txt. Até 20 partidas antigas
+data/situacoes_vistas.txt e data/pathing_vistas.txt. O suporte (UTILITY) é
+agregado em campeoes[id].rotas.UTILITY com marcador próprio
+(data/suporte_vistas.txt) e backfill gradual, sem recontar a selva. Até 20 partidas antigas
 por rodada são analisadas. Ordens antigas são recuperadas em lotes separados
 de até 20 timelines por execução, sem duplicar as estatísticas do mapa. Dados
 situacionais antigos também são recuperados em lotes de até 20 partidas, sem
@@ -56,6 +58,7 @@ LIMITE_COORDENADA_MAPA = 15000
 MAX_TIMELINES_RETROATIVAS = 20  # limita chamadas extras por execução do coletor
 MAX_HABILIDADES_RETROATIVAS = 20  # recupera ordens sem reprocessar mapas
 MAX_SITUACOES_RETROATIVAS = 20  # cria dados por lado e matchup em lotes
+MAX_SUPORTE_RETROATIVO = 20  # recupera suporte antigo sem recontar a selva
 MAX_PATHING_RETROATIVO = 40  # recupera o pathing antigo sem recontar o restante
 PATHING_LIMITE_MS = 390000  # primeiros 6:30 da partida
 PATHING_RAIO_CAMPO = 1800  # distância máxima ao centro do campo observado
@@ -80,7 +83,7 @@ PASTA_DADOS = _validar_dados_dir(
 # A semente fica em data_seed (nunca sob o ponto de montagem do Volume,
 # que esconde os arquivos da imagem naquele caminho).
 PASTA_SEMENTE = Path(__file__).resolve().parent / "data_seed"
-ARQUIVOS_VISTOS = ["partidas_vistas.txt", "timelines_vistas.txt", "recomendacoes_vistas.txt", "habilidades_vistas.txt", "situacoes_vistas.txt", "pathing_vistas.txt"]
+ARQUIVOS_VISTOS = ["partidas_vistas.txt", "timelines_vistas.txt", "recomendacoes_vistas.txt", "habilidades_vistas.txt", "situacoes_vistas.txt", "suporte_vistas.txt", "pathing_vistas.txt"]
 
 def _garantir_dados():
     """Se a pasta de dados (ex.: Volume) estiver vazia, copia a semente do repo."""
@@ -101,6 +104,7 @@ ARQ_TIMELINES = PASTA_DADOS / "timelines_vistas.txt"
 ARQ_RECOMENDACOES = PASTA_DADOS / "recomendacoes_vistas.txt"
 ARQ_HABILIDADES = PASTA_DADOS / "habilidades_vistas.txt"
 ARQ_SITUACOES = PASTA_DADOS / "situacoes_vistas.txt"
+ARQ_SUPORTE = PASTA_DADOS / "suporte_vistas.txt"
 ARQ_PATHING = PASTA_DADOS / "pathing_vistas.txt"
 
 
@@ -244,7 +248,7 @@ def _ler_lista(caminho):
     return set(caminho.read_text(encoding="utf-8").split()) if caminho.exists() else set()
 
 
-def _mesclar_semente(stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing):
+def _mesclar_semente(stats, vistas, timelines, recomendacoes, habilidades, situacoes, suporte, pathing):
     """Se a semente do repo tiver mais partidas que os dados atuais, soma os dois.
 
     Acontece quando o Volume ja tem dados novos (coletados depois do deploy) e
@@ -256,10 +260,10 @@ def _mesclar_semente(stats, vistas, timelines, recomendacoes, habilidades, situa
     """
     semente_stats = PASTA_SEMENTE / "estatisticas.json"
     if not semente_stats.exists():
-        return stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing
+        return stats, vistas, timelines, recomendacoes, habilidades, situacoes, suporte, pathing
     dados_semente = json.loads(semente_stats.read_text(encoding="utf-8"))
     if dados_semente.get("partidas", 0) <= stats.get("partidas", 0):
-        return stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing
+        return stats, vistas, timelines, recomendacoes, habilidades, situacoes, suporte, pathing
     vistas_semente = _ler_lista(PASTA_SEMENTE / "partidas_vistas.txt")
     sobreposicao = len(vistas & vistas_semente)
     total_base = stats.get("partidas", 0)
@@ -273,13 +277,14 @@ def _mesclar_semente(stats, vistas, timelines, recomendacoes, habilidades, situa
     recomendacoes |= _ler_lista(PASTA_SEMENTE / "recomendacoes_vistas.txt")
     habilidades |= _ler_lista(PASTA_SEMENTE / "habilidades_vistas.txt")
     situacoes |= _ler_lista(PASTA_SEMENTE / "situacoes_vistas.txt")
+    suporte |= _ler_lista(PASTA_SEMENTE / "suporte_vistas.txt")
     pathing |= _ler_lista(PASTA_SEMENTE / "pathing_vistas.txt")
     print(
         f"[coleta] Semente mesclada: +{dados_semente.get('partidas', 0) - sobreposicao} partidas "
         f"(sobreposicao: {sobreposicao}) — total {stats['partidas']}",
         flush=True,
     )
-    return stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing
+    return stats, vistas, timelines, recomendacoes, habilidades, situacoes, suporte, pathing
 
 
 def carregar():
@@ -301,6 +306,9 @@ def carregar():
     situacoes = set(stats.get("situacoes_vistas", []))
     if ARQ_SITUACOES.exists():
         situacoes.update(ARQ_SITUACOES.read_text(encoding="utf-8").split())
+    suporte = set(stats.get("suporte_vistas", []))
+    if ARQ_SUPORTE.exists():
+        suporte.update(ARQ_SUPORTE.read_text(encoding="utf-8").split())
     # Volume antigo não tem pathing_vistas.txt: começa vazio e o backfill
     # gradual preenche o marcador sem precisar migrar os dados na mão.
     pathing = set(stats.get("pathing_vistas", []))
@@ -313,11 +321,12 @@ def carregar():
         recomendacoes,
         habilidades,
         situacoes,
+        suporte,
         pathing,
     ) = _mesclar_semente(
-        stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing
+        stats, vistas, timelines, recomendacoes, habilidades, situacoes, suporte, pathing
     )
-    return stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing
+    return stats, vistas, timelines, recomendacoes, habilidades, situacoes, suporte, pathing
 
 
 def _escrever_atomico(caminho, conteudo):
@@ -327,10 +336,11 @@ def _escrever_atomico(caminho, conteudo):
     temporario.replace(caminho)
 
 
-def salvar(stats, vistas, timelines, recomendacoes, habilidades, situacoes, pathing):
+def salvar(stats, vistas, timelines, recomendacoes, habilidades, situacoes, suporte, pathing):
     PASTA_DADOS.mkdir(parents=True, exist_ok=True)
     stats["atualizado"] = datetime.now().isoformat(timespec="seconds")
     stats["situacoes_vistas"] = sorted(situacoes)
+    stats["suporte_vistas"] = sorted(suporte)
     stats["pathing_vistas"] = sorted(pathing)
     stats["itens_10_min_vistas"] = sorted(set(stats.get("itens_10_min_vistas", [])))
     # Todos os arquivos são trocados atomicamente: se travar no meio, a
@@ -341,6 +351,7 @@ def salvar(stats, vistas, timelines, recomendacoes, habilidades, situacoes, path
     _escrever_atomico(ARQ_RECOMENDACOES, "\n".join(sorted(recomendacoes)))
     _escrever_atomico(ARQ_HABILIDADES, "\n".join(sorted(habilidades)))
     _escrever_atomico(ARQ_SITUACOES, "\n".join(sorted(situacoes)))
+    _escrever_atomico(ARQ_SUPORTE, "\n".join(sorted(suporte)))
     _escrever_atomico(ARQ_PATHING, "\n".join(sorted(pathing)))
 
 
@@ -485,6 +496,26 @@ def _extrair_rota_pathing(participante, frames):
     return rota if len(rota) >= 3 else []
 
 
+def _linha_campeao(stats, campeao, rota="JUNGLE"):
+    """Linha de estatísticas do campeão na rota.
+
+    A selva continua no topo do campeão (formato histórico, sem migração);
+    outras rotas vivem em rotas[ROTA], com o mesmo formato.
+    """
+    estatistica = stats["campeoes"].setdefault(
+        campeao,
+        {"jogos": 0, "vitorias": 0, "bans": 0, "kills": 0, "mortes": 0,
+         "assistencias": 0, "confrontos": {}},
+    )
+    if rota == "JUNGLE":
+        return estatistica
+    return estatistica.setdefault("rotas", {}).setdefault(
+        rota,
+        {"jogos": 0, "vitorias": 0, "kills": 0, "mortes": 0,
+         "assistencias": 0, "confrontos": {}},
+    )
+
+
 def processar_pathing(partida, timeline, stats, ids_campeao):
     """Agrega rotas iniciais observadas por campeão e lado.
 
@@ -555,8 +586,8 @@ def processar_pathing_uma_vez(
     return processados
 
 
-def processar_ordens_habilidades(partida, timeline, stats, ids_campeao):
-    """Conta sequências completas de habilidades observadas para junglers."""
+def processar_ordens_habilidades(partida, timeline, stats, ids_campeao, rota="JUNGLE"):
+    """Conta sequências completas de habilidades observadas na rota."""
     info = partida.get("info", {})
     if (
         info.get("queueId") != ID_FILA
@@ -569,7 +600,7 @@ def processar_ordens_habilidades(partida, timeline, stats, ids_campeao):
     campeoes_por_jogador = {}
     for participante in participantes:
         campeao = ids_campeao.get(participante.get("championId"))
-        if participante.get("teamPosition") != "JUNGLE" or not campeao:
+        if participante.get("teamPosition") != rota or not campeao:
             continue
         campeoes_por_jogador[participante["participantId"]] = campeao
     if not campeoes_por_jogador:
@@ -596,11 +627,7 @@ def processar_ordens_habilidades(partida, timeline, stats, ids_campeao):
         if len(ordem_habilidades) != 18:
             continue
         campeao = campeoes_por_jogador[participant_id]
-        estatistica = stats["campeoes"].setdefault(
-            campeao,
-            {"jogos": 0, "vitorias": 0, "bans": 0, "kills": 0, "mortes": 0,
-             "assistencias": 0, "confrontos": {}},
-        )
+        estatistica = _linha_campeao(stats, campeao, rota)
         ordens = estatistica.setdefault("ordens_habilidades", {})
         chave = ",".join(ordem_habilidades)
         ordens[chave] = ordens.get(chave, 0) + 1
@@ -644,20 +671,16 @@ def processar_itens_10_min(partida, timeline, stats, ids_campeao):
     return processados
 
 
-def processar_timeline(partida, timeline, stats, ids_campeao):
-    """Acumula posições e abates participados no mapa de cada jungler."""
+def processar_timeline(partida, timeline, stats, ids_campeao, rota="JUNGLE"):
+    """Acumula posições e abates participados no mapa de cada jogador da rota."""
     participantes = partida.get("info", {}).get("participants", [])
     junglers = {}
     for participante in participantes:
         campeao = ids_campeao.get(participante.get("championId"))
-        if participante.get("teamPosition") != "JUNGLE" or not campeao:
+        if participante.get("teamPosition") != rota or not campeao:
             continue
         junglers[participante["participantId"]] = participante
-        estatistica = stats["campeoes"].setdefault(
-            campeao,
-            {"jogos": 0, "vitorias": 0, "bans": 0, "kills": 0, "mortes": 0,
-             "assistencias": 0, "confrontos": {}},
-        )
+        estatistica = _linha_campeao(stats, campeao, rota)
         estatistica.setdefault(
             "mapa_calor",
             {"movimentacao": {}, "abates": {}, "partidas": 0, "amostras": 0},
@@ -672,7 +695,7 @@ def processar_timeline(partida, timeline, stats, ids_campeao):
             if not participante:
                 continue
             campeao = ids_campeao[participante["championId"]]
-            mapa = stats["campeoes"][campeao]["mapa_calor"]
+            mapa = _linha_campeao(stats, campeao, rota)["mapa_calor"]
             if _adicionar_celula(mapa["movimentacao"], participant_frame.get("position")):
                 amostras_por_campeao[campeao] = amostras_por_campeao.get(campeao, 0) + 1
                 mapa["amostras"] += 1
@@ -700,14 +723,15 @@ def processar_timeline(partida, timeline, stats, ids_campeao):
                 continue
             for participante_id in participantes_jungler:
                 campeao = junglers_por_id[participante_id]
-                mapa = stats["campeoes"][campeao]["mapa_calor"]
+                mapa = _linha_campeao(stats, campeao, rota)["mapa_calor"]
                 _adicionar_celula(mapa["abates"], evento.get("position"))
 
-    processar_ordens_habilidades(partida, timeline, stats, ids_campeao)
-    processar_itens_10_min(partida, timeline, stats, ids_campeao)
+    processar_ordens_habilidades(partida, timeline, stats, ids_campeao, rota)
+    if rota == "JUNGLE":
+        processar_itens_10_min(partida, timeline, stats, ids_campeao)
 
     for campeao in amostras_por_campeao:
-        stats["campeoes"][campeao]["mapa_calor"]["partidas"] += 1
+        _linha_campeao(stats, campeao, rota)["mapa_calor"]["partidas"] += 1
     return sum(amostras_por_campeao.values())
 
 
@@ -746,8 +770,8 @@ def _registrar_builds_e_runas(estatistica, participante):
     estatistica["runas_partidas"] = estatistica.get("runas_partidas", 0) + 1
 
 
-def processar_recomendacoes(partida, stats, ids_campeao):
-    """Conta itens finais e páginas de runas das partidas ranqueadas de jungle."""
+def processar_recomendacoes(partida, stats, ids_campeao, rota="JUNGLE"):
+    """Conta itens finais e páginas de runas das partidas ranqueadas da rota."""
     info = partida.get("info", {})
     if (
         info.get("queueId") != ID_FILA
@@ -758,17 +782,13 @@ def processar_recomendacoes(partida, stats, ids_campeao):
 
     processados = 0
     for participante in info.get("participants", []):
-        if participante.get("teamPosition") != "JUNGLE":
+        if participante.get("teamPosition") != rota:
             continue
         campeao = ids_campeao.get(participante.get("championId"))
         if not campeao:
             continue
 
-        estatistica = stats["campeoes"].setdefault(
-            campeao,
-            {"jogos": 0, "vitorias": 0, "bans": 0, "kills": 0, "mortes": 0,
-             "assistencias": 0, "confrontos": {}},
-        )
+        estatistica = _linha_campeao(stats, campeao, rota)
         processados += 1
         _registrar_builds_e_runas(estatistica, participante)
     return processados
@@ -783,8 +803,8 @@ def _adicionar_metrica(linha, chave, valor):
     amostras[chave] = amostras.get(chave, 0) + 1
 
 
-def processar_situacoes(partida, stats, ids_campeao):
-    """Agrega desempenho por lado, jungler adversário, build, runas e macro."""
+def processar_situacoes(partida, stats, ids_campeao, rota="JUNGLE"):
+    """Agrega desempenho por lado, adversário da rota, build, runas e macro."""
     info = partida.get("info", {})
     if (
         info.get("queueId") != ID_FILA
@@ -797,7 +817,7 @@ def processar_situacoes(partida, stats, ids_campeao):
     junglers = [
         participante
         for participante in participantes
-        if participante.get("teamPosition") == "JUNGLE"
+        if participante.get("teamPosition") == rota
         and ids_campeao.get(participante.get("championId"))
     ]
     kills_por_time = {}
@@ -818,11 +838,7 @@ def processar_situacoes(partida, stats, ids_campeao):
         if team_id not in (100, 200):
             continue
         id_campeao = ids_campeao[jungler["championId"]]
-        estatistica = stats["campeoes"].setdefault(
-            id_campeao,
-            {"jogos": 0, "vitorias": 0, "bans": 0, "kills": 0, "mortes": 0,
-             "assistencias": 0, "confrontos": {}},
-        )
+        estatistica = _linha_campeao(stats, id_campeao, rota)
         lado = str(team_id)
         por_lado = estatistica.setdefault("por_lado", {})
         linha_lado = por_lado.setdefault(lado, {
@@ -877,6 +893,18 @@ def processar_situacoes(partida, stats, ids_campeao):
         ):
             if campo in jungler:
                 _adicionar_metrica(linha_lado, chave, jungler[campo])
+        if rota == "UTILITY":
+            for campo, chave in (
+                ("visionScore", "visao_total"),
+                ("detectorWardsPlaced", "wards_controle_colocadas"),
+                ("visionWardsBoughtInGame", "wards_controle_compradas"),
+                ("totalHealsOnTeammates", "cura_aliados"),
+                ("totalDamageShieldedOnTeammates", "escudo_aliados"),
+                ("totalTimeCCDealt", "tempo_cc"),
+                ("timeCCingOthers", "tempo_cc_outros"),
+            ):
+                if campo in jungler:
+                    _adicionar_metrica(linha_lado, chave, jungler[campo])
         for campo, chave in (
             ("controlWardsPlaced", "wards_controle"),
             ("enemyJungleMonsterKills", "acampamentos_inimigos"),
@@ -928,64 +956,116 @@ def processar_situacoes(partida, stats, ids_campeao):
     return processados
 
 
-def processar(partida, stats, ids_campeao):
-    """Soma os números de UMA partida nas estatísticas. Devolve True se contou."""
+def _partida_valida(partida):
     info = partida.get("info", {})
     # Ignora outras filas, partidas muito curtas e remakes (ninguém jogou de verdade)
-    if (info.get("queueId") != ID_FILA
-            or info.get("gameEndedInEarlySurrender")
-            or info.get("gameDuration", 0) < 300):
-        return False
+    return not (
+        info.get("queueId") != ID_FILA
+        or info.get("gameEndedInEarlySurrender")
+        or info.get("gameDuration", 0) < 300
+    )
 
-    def linha(campeao):
-        # Cria a linha do campeão zerada na primeira vez que ele aparece
-        return stats["campeoes"].setdefault(
-            campeao,
-            {"jogos": 0, "vitorias": 0, "bans": 0, "kills": 0, "mortes": 0,
-             "assistencias": 0, "confrontos": {}},
-        )
 
-    # 1) Jogos de jungle: só quem terminou a partida na posição JUNGLE
-    for p in info.get("participants", []):
-        if p.get("teamPosition") != "JUNGLE":
+def _processar_rota(partida, stats, ids_campeao, rota):
+    """Soma jogos/KDA/confrontos dos jogadores de uma rota. Não conta bans
+    nem o total de partidas: isso é da partida, não da rota."""
+    info = partida.get("info", {})
+    processados = 0
+    for participante in info.get("participants", []):
+        if participante.get("teamPosition") != rota:
             continue
-        campeao = ids_campeao.get(p.get("championId"))
+        campeao = ids_campeao.get(participante.get("championId"))
         if not campeao:
             continue
-        l = linha(campeao)
-        l["jogos"] += 1
-        l["vitorias"] += 1 if p.get("win") else 0
-        l["kills"] += p.get("kills", 0)
-        l["mortes"] += p.get("deaths", 0)
-        l["assistencias"] += p.get("assists", 0)
+        linha = _linha_campeao(stats, campeao, rota)
+        linha["jogos"] = linha.get("jogos", 0) + 1
+        linha["vitorias"] = linha.get("vitorias", 0) + (
+            1 if participante.get("win") else 0
+        )
+        linha["kills"] = linha.get("kills", 0) + participante.get("kills", 0)
+        linha["mortes"] = linha.get("mortes", 0) + participante.get("deaths", 0)
+        linha["assistencias"] = linha.get("assistencias", 0) + participante.get("assists", 0)
+        processados += 1
 
-        l.setdefault("confrontos", {})
-        adversarios = [
-            adversario
-            for adversario in info.get("participants", [])
-            if adversario.get("teamPosition") == "JUNGLE"
-            and adversario.get("teamId") != p.get("teamId")
-        ]
-        for adversario in adversarios:
+        confrontos = linha.setdefault("confrontos", {})
+        for adversario in info.get("participants", []):
+            if (
+                adversario.get("teamPosition") != rota
+                or adversario.get("teamId") == participante.get("teamId")
+            ):
+                continue
             campeao_adversario = ids_campeao.get(adversario.get("championId"))
             if not campeao_adversario:
                 continue
-            confronto = l["confrontos"].setdefault(
-                campeao_adversario,
-                {"jogos": 0, "vitorias": 0},
+            confronto = confrontos.setdefault(
+                campeao_adversario, {"jogos": 0, "vitorias": 0}
             )
             confronto["jogos"] += 1
-            confronto["vitorias"] += 1 if p.get("win") else 0
+            confronto["vitorias"] += 1 if participante.get("win") else 0
 
-    # 2) Bans: cada time bane até 5 campeões (ban "vazio" vem como -1 e é ignorado)
+        if rota == "UTILITY":
+            # Sinergia: o ADC aliado é o BOTTOM do mesmo time.
+            for aliado in info.get("participants", []):
+                if (
+                    aliado.get("teamPosition") != "BOTTOM"
+                    or aliado.get("teamId") != participante.get("teamId")
+                ):
+                    continue
+                campeao_adc = ids_campeao.get(aliado.get("championId"))
+                if not campeao_adc:
+                    continue
+                sinergia = linha.setdefault("sinergias", {}).setdefault(
+                    campeao_adc, {"jogos": 0, "vitorias": 0}
+                )
+                sinergia["jogos"] += 1
+                sinergia["vitorias"] += 1 if participante.get("win") else 0
+    return processados
+
+
+def processar(partida, stats, ids_campeao):
+    """Soma os números de UMA partida nas estatísticas. Devolve True se contou."""
+    if not _partida_valida(partida):
+        return False
+    info = partida.get("info", {})
+
+    # 1) Jogos de jungle: só quem terminou a partida na posição JUNGLE.
+    # O suporte entra pelo processar_suporte_uma_vez, com marcador próprio,
+    # para o backfill das partidas antigas não recontar a selva.
+    _processar_rota(partida, stats, ids_campeao, "JUNGLE")
+
+    # 2) Bans: cada time bane até 5 campeões (ban "vazio" vem como -1 e é
+    # ignorado). Ban não tem rota: fica só no topo do campeão, sem duplicar
+    # na linha de suporte.
     for time_ in info.get("teams", []):
         for ban in time_.get("bans", []):
             campeao = ids_campeao.get(ban.get("championId"))
             if campeao:
-                linha(campeao)["bans"] += 1
+                _linha_campeao(stats, campeao)["bans"] += 1
 
     stats["partidas"] += 1
     return True
+
+
+def processar_suporte_uma_vez(
+    id_partida, partida, timeline, stats, ids_campeao, suporte_vistas
+):
+    """Agrega o suporte de uma partida no máximo uma vez.
+
+    Junta jogos/confrontos/sinergia, builds/runas, situações/métricas e
+    mapa/habilidades da timeline. Não mexe em bans, total de partidas nem
+    na linha de selva, então serve igual para partida nova e backfill.
+    """
+    if id_partida in suporte_vistas:
+        return 0
+    suporte_vistas.add(id_partida)
+    if not _partida_valida(partida):
+        return 0
+    processados = _processar_rota(partida, stats, ids_campeao, "UTILITY")
+    processar_recomendacoes(partida, stats, ids_campeao, "UTILITY")
+    processar_situacoes(partida, stats, ids_campeao, "UTILITY")
+    if timeline:
+        processar_timeline(partida, timeline, stats, ids_campeao, "UTILITY")
+    return processados
 
 
 def main():
@@ -1007,6 +1087,7 @@ def main():
         recomendacoes,
         habilidades_vistas,
         situacoes_vistas,
+        suporte_vistas,
         pathing_vistas,
     ) = carregar()
     print(f"Já coletadas: {stats['partidas']} partidas. Meta desta rodada: até {limite} novas.")
@@ -1053,8 +1134,17 @@ def main():
                         timelines.add(id_partida)
                         habilidades_vistas.add(id_partida)
                         stats.setdefault("itens_10_min_vistas", []).append(id_partida)
+                        suportes = processar_suporte_uma_vez(
+                            id_partida,
+                            partida,
+                            timeline,
+                            stats,
+                            ids_campeao,
+                            suporte_vistas,
+                        )
                         print(
-                            f"  timeline : {amostras} posições de jungle"
+                            f"  timeline : {amostras} posições de jungle, "
+                            f"{suportes} suportes"
                         )
                     else:
                         print(f"  timeline indisponível; tentará novamente")
@@ -1062,10 +1152,12 @@ def main():
                     timelines.add(id_partida)
                     recomendacoes.add(id_partida)
                     situacoes_vistas.add(id_partida)
+                    suporte_vistas.add(id_partida)
                     pathing_vistas.add(id_partida)
             else:
                 timelines.add(id_partida)
                 recomendacoes.add(id_partida)
+                suporte_vistas.add(id_partida)
                 pathing_vistas.add(id_partida)
             if n % SALVAR_A_CADA == 0:
                 salvar(
@@ -1075,6 +1167,7 @@ def main():
                     recomendacoes,
                     habilidades_vistas,
                     situacoes_vistas,
+                    suporte_vistas,
                     pathing_vistas,
                 )
                 print(f"  {n}/{len(novos)} baixadas, total contado: {stats['partidas']}")
@@ -1239,6 +1332,39 @@ def main():
             total = processar_situacoes(partida, stats, ids_campeao)
             situacoes_vistas.add(id_partida)
             print(f"  dados por lado antigos : {total} junglers")
+
+        # Recupera só o suporte das partidas antigas, sem recontar selva,
+        # bans ou o total de partidas. Precisa da timeline para mapa e
+        # habilidades entrarem junto, uma única vez.
+        pendentes_suporte = sorted(
+            (vistas - suporte_vistas) - set(novos)
+        )[:MAX_SUPORTE_RETROATIVO]
+        if pendentes_suporte:
+            print(
+                "Recuperando suporte de partidas antigas: "
+                f"{len(pendentes_suporte)} nesta execução..."
+            )
+        for id_partida in pendentes_suporte:
+            partida = pegar(cliente, f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}")
+            if not partida:
+                print(f"  partida indisponível para suporte: {id_partida}")
+                continue
+            timeline = pegar(
+                cliente,
+                f"{REGIAO}/lol/match/v5/matches/{quote(id_partida, safe='')}/timeline",
+            )
+            if not timeline:
+                print(f"  timeline indisponível para suporte: {id_partida}")
+                continue
+            total = processar_suporte_uma_vez(
+                id_partida,
+                partida,
+                timeline,
+                stats,
+                ids_campeao,
+                suporte_vistas,
+            )
+            print(f"  suporte antigo : {total} suportes")
         salvar(
             stats,
             vistas,
@@ -1246,6 +1372,7 @@ def main():
             recomendacoes,
             habilidades_vistas,
             situacoes_vistas,
+            suporte_vistas,
             pathing_vistas,
         )
     except KeyboardInterrupt:
@@ -1260,6 +1387,7 @@ def main():
             recomendacoes,
             habilidades_vistas,
             situacoes_vistas,
+            suporte_vistas,
             pathing_vistas,
         )  # salva sempre, mesmo se deu erro
         cliente.close()
