@@ -607,7 +607,7 @@ document.querySelectorAll(".mapa-abas button").forEach(botao => {
 // ouvintes. O ?lang= já está na URL, então o reload volta no novo idioma.
 document.addEventListener("junglegg:lang", () => location.reload());
 
-// Seletor Selva | Suporte: recarrega o mesmo campeão na outra rota
+// Toggle Jungle | Suporte: recarrega o mesmo campeão na outra rota
 document.querySelectorAll(".rota-seletor button").forEach((b) => {
   b.setAttribute("aria-pressed", b.dataset.rota === rota);
   b.addEventListener("click", () => {

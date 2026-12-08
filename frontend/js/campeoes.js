@@ -187,7 +187,7 @@ ordenar.addEventListener("change", desenharCampeoes);
 
 // Troca de idioma: recarrega o catálogo e redesenha tudo no novo idioma,
 // sem recarregar a página.
-// Seletor Selva | Suporte: troca textos, URL, navbar e dados
+// Toggle Jungle | Suporte no header: troca textos, URL e dados
 function aplicarRota() {
   document.querySelectorAll(".rota-seletor button").forEach((b) =>
     b.setAttribute("aria-pressed", b.dataset.rota === rota));
@@ -196,14 +196,6 @@ function aplicarRota() {
   $("#dir-subtitulo").textContent = I18N.t(sup ? "dir.subtituloSuporte" : "dir.subtitulo");
   $("#dir-encontre").textContent = I18N.t(sup ? "dir.encontreSuporte" : "dir.encontre");
   $("#titulo-lista").textContent = I18N.t(sup ? "dir.todosTituloSuporte" : "dir.todosTitulo");
-  document.querySelectorAll(".navbar__links a").forEach((a) => {
-    const ehSuporte = a.getAttribute("href") === "campeoes.html?rota=suporte";
-    const ehCampeoes = a.getAttribute("href") === "campeoes.html";
-    if (ehSuporte || ehCampeoes) {
-      if ((sup && ehSuporte) || (!sup && ehCampeoes)) a.setAttribute("aria-current", "page");
-      else a.removeAttribute("aria-current");
-    }
-  });
 }
 document.querySelectorAll(".rota-seletor button").forEach((b) =>
   b.addEventListener("click", () => {

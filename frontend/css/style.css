@@ -56,9 +56,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .navbar__interno {
   max-width: var(--max); margin: 0 auto; padding: 14px 48px;
   display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  flex-wrap: wrap;
 }
 .logo { display: flex; align-items: center; gap: 12px; font: 700 21px var(--titulo); }
 .navbar__links { display: flex; gap: 32px; font-weight: 500; color: var(--suave); }
+.navbar__acoes { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .navbar__links a:hover { color: var(--texto); }
 .navbar__links a[aria-current="page"] { color: var(--azul); }
 
@@ -218,13 +220,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .grade-campeoes .barra i,
   .grade-destaques .barra i { width: var(--v); }
 }
-/* ---------- SELETOR DE ROTA (Selva | Suporte) ---------- */
-.rota-seletor { display: inline-flex; gap: 4px; padding: 4px; margin-top: 18px;
+/* ---------- SELETOR DE ROTA (Jungle | Suporte) ----------
+   Fica compacto no canto direito do header, ao lado do PT/EN.
+   "Suporte" na navbar parecia suporte do site; aqui, pareado com
+   "Jungle", lê como a rota. Padrão é Jungle. */
+.rota-seletor { display: inline-flex; gap: 2px; padding: 3px; flex-shrink: 0;
   background: var(--superficie); border: 1px solid var(--borda); border-radius: 999px; }
-.rota-seletor button { background: none; border: 0; padding: 8px 20px; border-radius: 999px;
-  color: var(--suave); font-weight: 600; font-size: 14px; transition: background 0.2s, color 0.2s; }
+.rota-seletor button { background: none; border: 0; padding: 6px 12px; border-radius: 999px;
+  color: var(--suave); font-weight: 600; font-size: 13px; transition: background 0.2s, color 0.2s; }
 .rota-seletor button:hover { color: var(--texto); }
 .rota-seletor button[aria-pressed="true"] { background: var(--verde); color: #06130c; }
-.rota-seletor-wrap { max-width: var(--max); margin: 0 auto; padding: 20px 48px 0; }
-.rota-seletor-wrap .rota-seletor { margin-top: 0; }
-@media (max-width: 720px) { .rota-seletor-wrap { padding: 16px 20px 0; } }
+@media (max-width: 860px) {
+  .navbar__interno { padding: 12px 20px; gap: 10px 16px; }
+  .navbar__links { gap: 20px; }
+}
+@media (max-width: 640px) {
+  .navbar__links { order: 2; }
+  .navbar__acoes { order: 3; width: 100%; justify-content: flex-end; }
+}

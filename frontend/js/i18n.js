@@ -25,9 +25,8 @@
       "nav.campeoes": "Campeões",
       "nav.sobre": "Sobre",
       "nav.principal": "Principal",
-      "nav.suporte": "Suporte",
       "rota.aria": "Rota",
-      "rota.selva": "Selva",
+      "rota.selva": "Jungle",
       "rota.suporte": "Suporte",
       "home.tituloSuporte": "Tudo sobre o seu suporte",
       "home.subtituloSuporte": "Visão, wards, build e winrate de cada suporte da bot lane.",
@@ -485,7 +484,6 @@
       "nav.campeoes": "Champions",
       "nav.sobre": "About",
       "nav.principal": "Main",
-      "nav.suporte": "Support",
       "rota.aria": "Role",
       "rota.selva": "Jungle",
       "rota.suporte": "Support",
@@ -1066,5 +1064,21 @@
 
   document.querySelectorAll(".idioma button").forEach(function (b) {
     b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); });
+  });
+
+  // Toggle Jungle | Suporte das páginas estáticas (sobre, privacidade,
+  // termos, contato): não há dados pra trocar no lugar, então clicar
+  // leva pra lista de campeões já na rota escolhida. Nas páginas de
+  // dados (home, campeões, campeão) quem cuida é o JS de cada página.
+  // Sem ?rota=suporte na URL, o padrão é Jungle.
+  var rotaAtual = "selva";
+  try {
+    if (new URLSearchParams(location.search).get("rota") === "suporte") rotaAtual = "suporte";
+  } catch (e) { /* URL sem query — fica Jungle */ }
+  document.querySelectorAll("[data-rota-destino]").forEach(function (b) {
+    b.setAttribute("aria-pressed", String(b.getAttribute("data-rota") === rotaAtual));
+    b.addEventListener("click", function () {
+      location.href = b.getAttribute("data-rota-destino") + "?rota=" + b.getAttribute("data-rota");
+    });
   });
 })();

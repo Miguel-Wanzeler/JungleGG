@@ -244,7 +244,7 @@ async function carregarDestaques() {
 
 // Troca de idioma: recarrega os destaques e redesenha tudo no novo idioma,
 // sem recarregar a página. A busca aberta também é redesenhada.
-// Seletor Selva | Suporte: troca textos, URL e dados sem recarregar
+// Toggle Jungle | Suporte: troca textos, URL e dados sem recarregar
 function aplicarRota() {
   document.querySelectorAll(".rota-seletor button").forEach((b) =>
     b.setAttribute("aria-pressed", b.dataset.rota === rota));
