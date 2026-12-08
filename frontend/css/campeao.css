@@ -431,3 +431,5 @@
   .skill-order-panel__cabecalho{align-items:flex-start;flex-direction:column;}
   .mapa-abas{grid-template-columns:1fr;}
 }
+/* Sinergias com ADC: uma coluna, a lista é curta */
+#sinergias{grid-template-columns:1fr;}

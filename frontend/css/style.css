@@ -218,3 +218,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .grade-campeoes .barra i,
   .grade-destaques .barra i { width: var(--v); }
 }
+/* ---------- SELETOR DE ROTA (Selva | Suporte) ---------- */
+.rota-seletor { display: inline-flex; gap: 4px; padding: 4px; margin-top: 18px;
+  background: var(--superficie); border: 1px solid var(--borda); border-radius: 999px; }
+.rota-seletor button { background: none; border: 0; padding: 8px 20px; border-radius: 999px;
+  color: var(--suave); font-weight: 600; font-size: 14px; transition: background 0.2s, color 0.2s; }
+.rota-seletor button:hover { color: var(--texto); }
+.rota-seletor button[aria-pressed="true"] { background: var(--verde); color: #06130c; }
+.rota-seletor-wrap { max-width: var(--max); margin: 0 auto; padding: 20px 48px 0; }
+.rota-seletor-wrap .rota-seletor { margin-top: 0; }
+@media (max-width: 720px) { .rota-seletor-wrap { padding: 16px 20px 0; } }

@@ -22,7 +22,10 @@ const pct = (v) => I18N.num(v) + "%";
 // Protege o HTML: o que o usuário digita nunca pode virar código
 const esc = (t) => t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-const abrir = (id) => { location.href = "campeao.html?id=" + encodeURIComponent(id); };
+// Rota atual (selva é o padrão; suporte vem de ?rota=suporte)
+let rota = new URLSearchParams(location.search).get("rota") === "suporte" ? "suporte" : "selva";
+const linkCampeao = (id) => "campeao.html?id=" + encodeURIComponent(id) + (rota === "suporte" ? "&rota=suporte" : "");
+const abrir = (id) => { location.href = linkCampeao(id); };
 
 // ---------- ESTADO ----------
 let campeoes = [];     // todos os campeões (usado pela busca)
@@ -80,7 +83,7 @@ function desenharResultados() {
     lista.innerHTML = resultados.length
       ? resultados.map((c, i) => `
           <li role="option" id="op-${i}" data-id="${esc(c.id)}">
-            <img src="${c.icone}" alt="" width="36" height="36">
+            <img src="${esc(c.icone)}" alt="" width="36" height="36">
             <div><div class="nome">${esc(c.nome)}</div><div class="sub">${esc(c.titulo)}, ${nomeClasses(c.classes)}</div></div>
           </li>`).join("")
       : `<li class="vazio">${I18N.t("home.nenhum", { texto: esc(texto) })}</li>`;
@@ -129,10 +132,10 @@ document.addEventListener("keydown", (e) => {
 function htmlCard(d) {
   const lado = d.win >= 50 ? "bom" : "ruim";  // verde se ganha mais do que perde
   return `
-    <a class="card" href="campeao.html?id=${encodeURIComponent(d.id)}" data-id="${esc(d.id)}">
-      <span class="card__fundo" style="background-image:url('${d.splash}')"></span>
+    <a class="card" href="${linkCampeao(d.id)}" data-id="${esc(d.id)}">
+      <span class="card__fundo" style="background-image:url('${esc(d.splash)}')"></span>
       <div class="card__topo">
-        <img class="card__icone" src="${d.icone}" alt="" width="56" height="56" loading="lazy">
+        <img class="card__icone" src="${esc(d.icone)}" alt="" width="56" height="56" loading="lazy">
         <div><h3>${esc(d.nome)}</h3><span class="card__classe">${nomeClasses(d.classes)}</span></div>
       </div>
       <div class="win"><span>Win</span><strong class="${lado}">${pct(d.win)}</strong></div>
@@ -147,7 +150,9 @@ function htmlCard(d) {
 function desenharCards() {
   const ordenados = [...destaques].sort((a, b) => b[ordem] - a[ordem]);
   grid.classList.remove("pronto");
-  grid.innerHTML = ordenados.map(htmlCard).join("");
+  grid.innerHTML = ordenados.length
+    ? ordenados.map(htmlCard).join("")
+    : `<p class="fonte">${I18N.t("home.semDadosRota")}</p>`;
   // Dois frames de espera: o navegador precisa pintar as barras vazias primeiro,
   // senão a animação de encher não acontece
   requestAnimationFrame(() => requestAnimationFrame(() => grid.classList.add("pronto")));
@@ -156,9 +161,9 @@ function desenharCards() {
 // Hero: mostra a arte do campeão mais jogado
 function desenharHero(exemplo) {
   const top = [...destaques].sort((a, b) => b.pick - a.pick)[0];
-  if (!top) return;
+  if (!top) { $("#hero-arte").hidden = true; return; }
   const arte = $("#hero-arte");
-  arte.href = "campeao.html?id=" + encodeURIComponent(top.id);
+  arte.href = linkCampeao(top.id);
   arte.querySelector("img").src = top.splash;
   $("#hero-legenda").textContent = I18N.t("home.heroLegenda", { nome: top.nome, win: pct(top.win) }) + (exemplo ? I18N.t("home.heroExemplo") : "");
   arte.hidden = false;
@@ -201,7 +206,7 @@ document.querySelectorAll(".abas button").forEach((b) => b.addEventListener("cli
 // ==================================================================
 async function carregarLista() {
   try {
-    const r = await fetch("/api/campeoes");
+    const r = await fetch("/api/campeoes?rota=" + rota);
     if (!r.ok) throw new Error("status " + r.status);
     campeoes = await r.json();
     if (document.activeElement === campo) desenharResultados();  // atualiza se já estava digitando
@@ -215,7 +220,7 @@ async function carregarDestaques() {
   grid.classList.remove("pronto");
   grid.innerHTML = '<div class="card card--esqueleto" aria-hidden="true"></div>'.repeat(9);
   try {
-    const r = await fetch("/api/destaques");
+    const r = await fetch("/api/destaques?rota=" + rota);
     if (!r.ok) throw new Error("status " + r.status);
     const dados = await r.json();
     destaques = dados.campeoes;
@@ -239,7 +244,34 @@ async function carregarDestaques() {
 
 // Troca de idioma: recarrega os destaques e redesenha tudo no novo idioma,
 // sem recarregar a página. A busca aberta também é redesenhada.
+// Seletor Selva | Suporte: troca textos, URL e dados sem recarregar
+function aplicarRota() {
+  document.querySelectorAll(".rota-seletor button").forEach((b) =>
+    b.setAttribute("aria-pressed", b.dataset.rota === rota));
+  const sup = rota === "suporte";
+  $("#home-titulo").textContent = I18N.t(sup ? "home.tituloSuporte" : "home.titulo");
+  $("#home-subtitulo").textContent = I18N.t(sup ? "home.subtituloSuporte" : "home.subtitulo");
+  $("#home-destaques-titulo").textContent = I18N.t(sup ? "home.destaquesSuporte" : "home.destaques");
+  const ver = $("#ver-todos");
+  ver.textContent = I18N.t(sup ? "home.verTodosSuporte" : "home.verTodos");
+  ver.href = sup ? "campeoes.html?rota=suporte" : "campeoes.html";
+}
+document.querySelectorAll(".rota-seletor button").forEach((b) =>
+  b.addEventListener("click", () => {
+    if (b.dataset.rota === rota) return;
+    rota = b.dataset.rota;
+    const url = new URL(location.href);
+    if (rota === "suporte") url.searchParams.set("rota", "suporte");
+    else url.searchParams.delete("rota");
+    history.replaceState(null, "", url);
+    aplicarRota();
+    carregarLista();
+    carregarDestaques();
+  }));
+aplicarRota();
+
 document.addEventListener("junglegg:lang", () => {
+  aplicarRota();
   carregarDestaques();
   if (document.activeElement === campo && campo.value.trim()) desenharResultados();
 });

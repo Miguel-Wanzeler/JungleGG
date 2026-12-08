@@ -28,6 +28,7 @@
         <a href="index.html" data-i18n="nav.inicio">Início</a>
         <a href="rotas.html" data-i18n="nav.rotas">Rotas</a>
         <a href="campeoes.html" aria-current="page" data-i18n="nav.campeoes">Campeões</a>
+        <a href="campeoes.html?rota=suporte" data-i18n="nav.suporte">Suporte</a>
         <a href="sobre.html" data-i18n="nav.sobre">Sobre</a>
       </nav>
       <div class="idioma" role="group" aria-label="Idioma / Language">
@@ -40,8 +41,13 @@
   <main>
     <section class="diretorio-hero">
       <span class="etiqueta" data-i18n="dir.etiqueta">Dados de partidas ranqueadas de alto elo</span>
-      <h1 data-i18n="dir.titulo">Campeões da selva</h1>
-      <p data-i18n="dir.subtitulo">Compare popularidade e desempenho e abra o guia completo de cada jungler.</p>
+      <h1 id="dir-titulo" data-i18n="dir.titulo">Campeões da selva</h1>
+      <p id="dir-subtitulo" data-i18n="dir.subtitulo">Compare popularidade e desempenho e abra o guia completo de cada jungler.</p>
+      <div class="rota-seletor" role="group" aria-label="Rota" data-i18n-aria-label="rota.aria">
+          <button type="button" data-rota="selva" aria-pressed="true" data-i18n="rota.selva">Selva</button>
+          <button type="button" data-rota="suporte" aria-pressed="false" data-i18n="rota.suporte">Suporte</button>
+        </div>
+
 
       <div class="diretorio-controles">
         <label class="controle-busca" for="busca-campeao">
@@ -100,7 +106,7 @@
     <section class="diretorio-lista" id="lista-campeoes" aria-labelledby="titulo-lista">
       <div class="lista-cabecalho">
         <div>
-          <span class="etiqueta" data-i18n="dir.encontre">Encontre seu próximo jungler</span>
+          <span class="etiqueta" id="dir-encontre" data-i18n="dir.encontre">Encontre seu próximo jungler</span>
           <h2 id="titulo-lista" data-i18n="dir.todosTitulo">Todos os campeões</h2>
         </div>
         <span id="contagem-campeoes" class="contador">--</span>
@@ -150,7 +156,7 @@
   </footer>
 
   <script defer src="js/i18n.js?v=1"></script>
-  <script defer src="js/campeoes.js?v=3"></script>
+  <script defer src="js/campeoes.js?v=4"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5b431ed7894144df900553e0594950d7"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>
