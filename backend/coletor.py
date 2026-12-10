@@ -23,7 +23,10 @@ data/situacoes_vistas.txt e data/pathing_vistas.txt. O suporte (UTILITY) é
 agregado em campeoes[id].rotas.UTILITY com marcador próprio
 (data/suporte_vistas.txt) e backfill gradual, sem recontar a selva. Até 20 partidas antigas
 por rodada são analisadas. Ordens antigas são recuperadas em lotes separados
-de até 20 timelines por execução, sem duplicar as estatísticas do mapa. Dados
+de até 20 timelines por execução, sem duplicar as estatísticas do mapa; as
+ordens do suporte têm marcador próprio (habilidades_suporte_vistas nas
+estatísticas). Nas duas rotas a ordem conta desde o nível 1, sem mínimo,
+até os 9 primeiros level-ups — ninguém precisa chegar ao nível 18. Dados
 situacionais antigos também são recuperados em lotes de até 20 partidas, sem
 recontar os resultados gerais. O pathing dos primeiros minutos é recuperado em
 lotes de até 40 partidas antigas por execução, sem recontar outras estatísticas.
@@ -336,9 +339,21 @@ def _escrever_atomico(caminho, conteudo):
     temporario.replace(caminho)
 
 
-def salvar(stats, vistas, timelines, recomendacoes, habilidades, situacoes, suporte, pathing):
+def salvar(
+    stats,
+    vistas,
+    timelines,
+    recomendacoes,
+    habilidades,
+    situacoes,
+    suporte,
+    pathing,
+    habilidades_suporte=None,
+):
     PASTA_DADOS.mkdir(parents=True, exist_ok=True)
     stats["atualizado"] = datetime.now().isoformat(timespec="seconds")
+    if habilidades_suporte is not None:
+        stats["habilidades_suporte_vistas"] = sorted(habilidades_suporte)
     stats["situacoes_vistas"] = sorted(situacoes)
     stats["suporte_vistas"] = sorted(suporte)
     stats["pathing_vistas"] = sorted(pathing)
@@ -587,7 +602,15 @@ def processar_pathing_uma_vez(
 
 
 def processar_ordens_habilidades(partida, timeline, stats, ids_campeao, rota="JUNGLE"):
-    """Conta sequências completas de habilidades observadas na rota."""
+    """Conta ordens de habilidades observadas na rota.
+
+    Nas duas rotas, a ordem conta desde o nível 1 com o que houver, até os
+    9 primeiros level-ups, sem mínimo — jogo curto entra com a sequência
+    parcial que teve, ninguém precisa chegar ao nível 18. Comprimentos
+    diferentes caem em chaves diferentes e o site mostra o comprimento
+    real da ordem mais comum; ordens antigas de 18 da selva são truncadas
+    para o mesmo prefixo na agregação da API, sem migração de dados.
+    """
     info = partida.get("info", {})
     if (
         info.get("queueId") != ID_FILA
@@ -624,8 +647,9 @@ def processar_ordens_habilidades(partida, timeline, stats, ids_campeao, rota="JU
 
     processados = 0
     for participant_id, ordem_habilidades in por_jogador.items():
-        if len(ordem_habilidades) != 18:
+        if not ordem_habilidades:
             continue
+        ordem_habilidades = ordem_habilidades[:9]
         campeao = campeoes_por_jogador[participant_id]
         estatistica = _linha_campeao(stats, campeao, rota)
         ordens = estatistica.setdefault("ordens_habilidades", {})
@@ -633,6 +657,35 @@ def processar_ordens_habilidades(partida, timeline, stats, ids_campeao, rota="JU
         ordens[chave] = ordens.get(chave, 0) + 1
         processados += 1
     return processados
+
+
+def processar_habilidades_uma_vez(
+    id_partida,
+    partida,
+    timeline,
+    stats,
+    ids_campeao,
+    habilidades_vistas,
+    habilidades_suporte_vistas,
+):
+    """Recupera ordens de habilidades de uma partida antiga, uma vez por rota.
+
+    Selva e suporte têm marcadores separados: uma partida já marcada na
+    selva ainda pode ganhar as ordens UTILITY (e vice-versa), sem recontar
+    jogos, bans, total de partidas nem a outra rota.
+    """
+    selva = suporte = 0
+    if id_partida not in habilidades_vistas:
+        selva = processar_ordens_habilidades(
+            partida, timeline, stats, ids_campeao, "JUNGLE"
+        )
+        habilidades_vistas.add(id_partida)
+    if id_partida not in habilidades_suporte_vistas:
+        suporte = processar_ordens_habilidades(
+            partida, timeline, stats, ids_campeao, "UTILITY"
+        )
+        habilidades_suporte_vistas.add(id_partida)
+    return selva, suporte
 
 
 def processar_itens_10_min(partida, timeline, stats, ids_campeao):
@@ -1047,7 +1100,13 @@ def processar(partida, stats, ids_campeao):
 
 
 def processar_suporte_uma_vez(
-    id_partida, partida, timeline, stats, ids_campeao, suporte_vistas
+    id_partida,
+    partida,
+    timeline,
+    stats,
+    ids_campeao,
+    suporte_vistas,
+    habilidades_suporte_vistas=None,
 ):
     """Agrega o suporte de uma partida no máximo uma vez.
 
@@ -1065,6 +1124,10 @@ def processar_suporte_uma_vez(
     processar_situacoes(partida, stats, ids_campeao, "UTILITY")
     if timeline:
         processar_timeline(partida, timeline, stats, ids_campeao, "UTILITY")
+        if habilidades_suporte_vistas is not None:
+            # As ordens UTILITY desta partida já entraram pela timeline:
+            # marca para a recuperação retroativa não contar de novo.
+            habilidades_suporte_vistas.add(id_partida)
     return processados
 
 
@@ -1090,6 +1153,10 @@ def main():
         suporte_vistas,
         pathing_vistas,
     ) = carregar()
+    # Marcador próprio das ordens UTILITY: começa vazio nos dados antigos,
+    # então a recuperação retroativa preenche só as habilidades do suporte
+    # das partidas já contadas, sem recontar jogos/bans/selva.
+    habilidades_suporte_vistas = set(stats.get("habilidades_suporte_vistas", []))
     print(f"Já coletadas: {stats['partidas']} partidas. Meta desta rodada: até {limite} novas.")
 
     cliente = httpx.Client(headers={"X-Riot-Token": chave}, timeout=15)
@@ -1141,6 +1208,7 @@ def main():
                             stats,
                             ids_campeao,
                             suporte_vistas,
+                            habilidades_suporte_vistas,
                         )
                         print(
                             f"  timeline : {amostras} posições de jungle, "
@@ -1169,6 +1237,7 @@ def main():
                     situacoes_vistas,
                     suporte_vistas,
                     pathing_vistas,
+                    habilidades_suporte_vistas,
                 )
                 print(f"  {n}/{len(novos)} baixadas, total contado: {stats['partidas']}")
 
@@ -1218,8 +1287,12 @@ def main():
                 timelines.add(id_partida)
 
         # Refaz a leitura das timelines antigas para recuperar skill orders.
+        # Selva e suporte têm marcadores separados: partida antiga já marcada
+        # na selva ainda entra aqui pelas ordens UTILITY que faltam (só as
+        # habilidades, sem recontar jogos/bans/total).
         pendentes_habilidades = sorted(
-            (timelines - habilidades_vistas) - set(novos)
+            ((timelines - habilidades_vistas) | (vistas - habilidades_suporte_vistas))
+            - set(novos)
         )[:MAX_HABILIDADES_RETROATIVAS]
         if pendentes_habilidades:
             print(
@@ -1238,11 +1311,14 @@ def main():
             if not timeline:
                 print(f"  timeline indisponível para recuperar habilidades")
                 continue
-            ordens = processar_ordens_habilidades(
+            ordens_selva, ordens_suporte = processar_habilidades_uma_vez(
+                id_partida,
                 partida,
                 timeline,
                 stats,
                 ids_campeao,
+                habilidades_vistas,
+                habilidades_suporte_vistas,
             )
             processar_pathing_uma_vez(
                 id_partida,
@@ -1252,8 +1328,7 @@ def main():
                 ids_campeao,
                 pathing_vistas,
             )
-            habilidades_vistas.add(id_partida)
-            print(f"  ordens antigas : {ordens}")
+            print(f"  ordens antigas : {ordens_selva} selva, {ordens_suporte} suporte")
 
         # Recupera patches iniciais das timelines já coletadas, sem recontar mapas.
         pendentes_patch = sorted(
@@ -1363,6 +1438,7 @@ def main():
                 stats,
                 ids_campeao,
                 suporte_vistas,
+                habilidades_suporte_vistas,
             )
             print(f"  suporte antigo : {total} suportes")
         salvar(
@@ -1374,6 +1450,7 @@ def main():
             situacoes_vistas,
             suporte_vistas,
             pathing_vistas,
+            habilidades_suporte_vistas,
         )
     except KeyboardInterrupt:
         print("\nInterrompido. Salvando o que já foi coletado...")
@@ -1389,6 +1466,7 @@ def main():
             situacoes_vistas,
             suporte_vistas,
             pathing_vistas,
+            habilidades_suporte_vistas,
         )  # salva sempre, mesmo se deu erro
         cliente.close()
 

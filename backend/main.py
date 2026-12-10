@@ -849,7 +849,14 @@ async def detalhar_campeao(
         }
         for habilidade in campeao.get("habilidades", [])
     ]
-    ordens_habilidades = stats_campeao.get("ordens_habilidades", {})
+    # Unifica a representação: ordens antigas da selva têm 18 níveis e as
+    # novas (selva e suporte) são prefixos de até 9 desde o nível 1.
+    # Truncar na agregação soma as antigas no mesmo bucket do prefixo,
+    # sem migração nem reprocessamento dos dados já coletados.
+    ordens_habilidades = {}
+    for chave, quantidade in stats_campeao.get("ordens_habilidades", {}).items():
+        prefixo = ",".join(chave.split(",")[:9])
+        ordens_habilidades[prefixo] = ordens_habilidades.get(prefixo, 0) + quantidade
     ordem_coletada = sorted(
         ordens_habilidades.items(),
         key=lambda item: (-item[1], item[0]),

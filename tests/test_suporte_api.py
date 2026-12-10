@@ -1,3 +1,4 @@
+import copy
 import sys
 import unittest
 from pathlib import Path
@@ -153,6 +154,25 @@ class SuporteApiTest(unittest.TestCase):
             "/api/campeao/Thresh/mapa?rota=mid",
         ):
             self.assertEqual(self.client.get(url).status_code, 422, url)
+
+    def test_ordem_antiga_18_soma_no_prefixo_9(self):
+        # Dados antigos da selva têm ordens completas de 18; as novas são
+        # prefixos de até 9. A API trunca na agregação e soma no mesmo
+        # bucket, sem migração: 30 antigas + 12 novas = amostra 42.
+        dados = copy.deepcopy(DADOS)
+        dados["campeoes"]["LeeSin"]["ordens_habilidades"] = {
+            "Q,W,E,Q,Q,R,Q,W,Q,Q,W,W,W,E,E,R,E,E": 30,
+            "Q,W,E,Q,Q,R,Q,W,Q": 12,
+            "W,Q,E": 5,
+        }
+        with mock.patch.object(main, "carregar_estatisticas", return_value=dados):
+            selva = self.client.get("/api/campeao/LeeSin").json()
+        self.assertEqual(
+            selva["ordem_habilidades"],
+            ["Q", "W", "E", "Q", "Q", "R", "Q", "W", "Q"],
+        )
+        self.assertEqual(selva["amostra_habilidades"], 42)
+        self.assertEqual(selva["partidas_habilidades"], 47)
 
 
 if __name__ == "__main__":

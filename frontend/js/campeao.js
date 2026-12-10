@@ -455,15 +455,15 @@ async function carregar(){
             <div class="skill-order-panel__cabecalho">
               <div>
                 <h3>${I18N.t("cj.ordemComum")}</h3>
-                <p>${I18N.t("cj.seqNiveis")}</p>
+                <p>${ordem.length ? I18N.t("cj.seqNiveisAte", { n: ordem.length }) : I18N.t("cj.seqNiveis")}</p>
               </div>
-              ${ordem.length === 18
+              ${ordem.length > 0
                 ? `<span class="skill-order-panel__amostra">
                     ${c.amostra_habilidades === 1 ? I18N.t("cj.partida", { n: c.amostra_habilidades }) : I18N.t("cj.partidas", { n: c.amostra_habilidades })}
                   </span>`
                 : ""}
             </div>
-            ${ordem.length === 18
+            ${ordem.length > 0
               ? `<div class="skill-ordem-scroll">
                   <ol class="skill-ordem">
                     ${ordem.map((tecla, indice) => `
