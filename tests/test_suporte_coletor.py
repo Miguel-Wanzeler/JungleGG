@@ -76,10 +76,12 @@ def partida():
     }
 
 
-def timeline():
+def timeline(slots=None, pid=3):
+    if slots is None:
+        slots = [1, 2, 3] + [1] * 15
     eventos = [
-        {"type": "SKILL_LEVEL_UP", "participantId": 3, "skillSlot": slot, "timestamp": i * 1000}
-        for i, slot in enumerate([1, 2, 3] + [1] * 15)
+        {"type": "SKILL_LEVEL_UP", "participantId": pid, "skillSlot": slot, "timestamp": i * 1000}
+        for i, slot in enumerate(slots)
     ]
     return {
         "info": {
@@ -161,6 +163,82 @@ class SuporteColetorTest(unittest.TestCase):
         self.assertEqual(stats["campeoes"]["LeeSin"]["jogos"], 1)
         self.assertEqual(stats["campeoes"]["Thresh"]["rotas"]["UTILITY"]["jogos"], 1)
         self.assertEqual(stats["campeoes"]["Thresh"]["bans"], 1)
+
+    def test_suporte_conta_prefixo_9_e_selva_exige_18(self):
+        # Suporte com 12 level-ups (não chegou ao 18): conta os 9 primeiros.
+        stats = stats_vazias()
+        slots = [1, 2, 3, 1, 1, 4, 1, 2, 1, 2, 4, 2]
+        total = coletor.processar_ordens_habilidades(
+            partida(), timeline(slots, pid=3), stats, IDS, "UTILITY"
+        )
+        self.assertEqual(total, 1)
+        ordens = stats["campeoes"]["Thresh"]["rotas"]["UTILITY"]["ordens_habilidades"]
+        self.assertEqual(ordens, {"Q,W,E,Q,Q,R,Q,W,Q": 1})
+
+        # Suporte abaixo do nível 9 não gera amostra.
+        stats = stats_vazias()
+        total = coletor.processar_ordens_habilidades(
+            partida(), timeline(slots[:8], pid=3), stats, IDS, "UTILITY"
+        )
+        self.assertEqual(total, 0)
+
+        # Selva com 12 level-ups segue sem contar: exige os 18 completos.
+        stats = stats_vazias()
+        total = coletor.processar_ordens_habilidades(
+            partida(), timeline(slots, pid=1), stats, IDS, "JUNGLE"
+        )
+        self.assertEqual(total, 0)
+        self.assertNotIn("ordens_habilidades", stats["campeoes"].get("LeeSin", {}))
+
+    def test_retroativa_utility_nao_duplica_selva_nem_jogos(self):
+        stats = stats_vazias()
+        coletor.processar(partida(), stats, IDS)
+        vistas = set()
+        coletor.processar_suporte_uma_vez(
+            "BR1_1", partida(), timeline(), stats, IDS, vistas
+        )
+        # Partida antiga já marcada na selva, ainda sem marcador de suporte:
+        # a recuperação entra só pelas ordens UTILITY.
+        habilidades_vistas = {"BR1_1"}
+        habilidades_suporte_vistas = set()
+        slots = [1, 2, 3, 1, 1, 4, 1, 2, 1, 2, 4, 2]
+        selva, suporte = coletor.processar_habilidades_uma_vez(
+            "BR1_1",
+            partida(),
+            timeline(slots, pid=3),
+            stats,
+            IDS,
+            habilidades_vistas,
+            habilidades_suporte_vistas,
+        )
+        self.assertEqual((selva, suporte), (0, 1))
+        self.assertEqual(stats["partidas"], 1)
+        self.assertEqual(stats["campeoes"]["LeeSin"]["jogos"], 1)
+        self.assertNotIn("ordens_habilidades", stats["campeoes"]["LeeSin"])
+        self.assertEqual(stats["campeoes"]["Thresh"]["bans"], 1)
+        self.assertEqual(
+            stats["campeoes"]["Thresh"]["rotas"]["UTILITY"]["jogos"], 1
+        )
+
+        # Segunda passada não conta nada de novo.
+        selva, suporte = coletor.processar_habilidades_uma_vez(
+            "BR1_1",
+            partida(),
+            timeline(slots, pid=3),
+            stats,
+            IDS,
+            habilidades_vistas,
+            habilidades_suporte_vistas,
+        )
+        self.assertEqual((selva, suporte), (0, 0))
+
+    def test_suporte_uma_vez_marca_habilidades_suporte(self):
+        stats = stats_vazias()
+        marcador = set()
+        coletor.processar_suporte_uma_vez(
+            "BR1_1", partida(), timeline(), stats, IDS, set(), marcador
+        )
+        self.assertEqual(marcador, {"BR1_1"})
 
     def test_mescla_semente_soma_rotas_utility_e_marcador(self):
         with tempfile.TemporaryDirectory() as tmp:
