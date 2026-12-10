@@ -96,6 +96,17 @@ class TestSuporteFrontend(unittest.TestCase):
         self.assertIn('"rota.suporte": "Suporte"', pt)
         self.assertIn('"rota.suporte": "Support"', en)
 
+    def test_ordem_habilidades_comprimento_variavel(self):
+        # Suporte conta desde o nível 1 (ordem parcial, até 9): a página
+        # mostra a ordem com o comprimento real, sem exigir 18 níveis.
+        campeao = ler("js", "campeao.js")
+        self.assertNotIn("ordem.length === 18", campeao)
+        self.assertIn("ordem.length > 0", campeao)
+        self.assertIn('I18N.t("cj.seqNiveisAte", { n: ordem.length })', campeao)
+        i18n = ler("js", "i18n.js")
+        self.assertIn('"cj.seqNiveisAte": "Sequência dos níveis 1 ao {n}"', i18n)
+        self.assertIn('"cj.seqNiveisAte": "Level 1 to {n} sequence"', i18n)
+
 
 if __name__ == "__main__":
     unittest.main()

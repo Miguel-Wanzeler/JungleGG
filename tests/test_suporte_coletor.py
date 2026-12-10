@@ -164,7 +164,7 @@ class SuporteColetorTest(unittest.TestCase):
         self.assertEqual(stats["campeoes"]["Thresh"]["rotas"]["UTILITY"]["jogos"], 1)
         self.assertEqual(stats["campeoes"]["Thresh"]["bans"], 1)
 
-    def test_suporte_conta_prefixo_9_e_selva_exige_18(self):
+    def test_suporte_conta_desde_nivel_1_sem_minimo_e_selva_exige_18(self):
         # Suporte com 12 level-ups (não chegou ao 18): conta os 9 primeiros.
         stats = stats_vazias()
         slots = [1, 2, 3, 1, 1, 4, 1, 2, 1, 2, 4, 2]
@@ -175,12 +175,15 @@ class SuporteColetorTest(unittest.TestCase):
         ordens = stats["campeoes"]["Thresh"]["rotas"]["UTILITY"]["ordens_habilidades"]
         self.assertEqual(ordens, {"Q,W,E,Q,Q,R,Q,W,Q": 1})
 
-        # Suporte abaixo do nível 9 não gera amostra.
+        # Suporte com poucos level-ups conta desde o nível 1, sem mínimo:
+        # jogo curto entra com a sequência parcial que teve.
         stats = stats_vazias()
         total = coletor.processar_ordens_habilidades(
-            partida(), timeline(slots[:8], pid=3), stats, IDS, "UTILITY"
+            partida(), timeline(slots[:3], pid=3), stats, IDS, "UTILITY"
         )
-        self.assertEqual(total, 0)
+        self.assertEqual(total, 1)
+        ordens = stats["campeoes"]["Thresh"]["rotas"]["UTILITY"]["ordens_habilidades"]
+        self.assertEqual(ordens, {"Q,W,E": 1})
 
         # Selva com 12 level-ups segue sem contar: exige os 18 completos.
         stats = stats_vazias()
