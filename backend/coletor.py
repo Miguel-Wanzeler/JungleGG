@@ -25,8 +25,8 @@ agregado em campeoes[id].rotas.UTILITY com marcador próprio
 por rodada são analisadas. Ordens antigas são recuperadas em lotes separados
 de até 20 timelines por execução, sem duplicar as estatísticas do mapa; as
 ordens do suporte têm marcador próprio (habilidades_suporte_vistas nas
-estatísticas) e contam desde o nível 1, até os 9 primeiros level-ups, sem
-mínimo, pois suporte quase nunca chega ao nível 18 exigido na selva. Dados
+estatísticas). Nas duas rotas a ordem conta desde o nível 1, sem mínimo,
+até os 9 primeiros level-ups — ninguém precisa chegar ao nível 18. Dados
 situacionais antigos também são recuperados em lotes de até 20 partidas, sem
 recontar os resultados gerais. O pathing dos primeiros minutos é recuperado em
 lotes de até 40 partidas antigas por execução, sem recontar outras estatísticas.
@@ -604,12 +604,12 @@ def processar_pathing_uma_vez(
 def processar_ordens_habilidades(partida, timeline, stats, ids_campeao, rota="JUNGLE"):
     """Conta ordens de habilidades observadas na rota.
 
-    Na selva, só a sequência completa de 18 level-ups conta (comportamento
-    histórico, sem mudar dado já publicado). No suporte, que quase nunca
-    chega ao nível 18, a ordem conta desde o nível 1 com o que houver, até
-    os 9 primeiros level-ups, sem mínimo — jogo curto entra com a sequência
-    parcial que teve. Comprimentos diferentes caem em chaves diferentes e o
-    site mostra o comprimento real da ordem mais comum.
+    Nas duas rotas, a ordem conta desde o nível 1 com o que houver, até os
+    9 primeiros level-ups, sem mínimo — jogo curto entra com a sequência
+    parcial que teve, ninguém precisa chegar ao nível 18. Comprimentos
+    diferentes caem em chaves diferentes e o site mostra o comprimento
+    real da ordem mais comum; ordens antigas de 18 da selva são truncadas
+    para o mesmo prefixo na agregação da API, sem migração de dados.
     """
     info = partida.get("info", {})
     if (
@@ -647,12 +647,9 @@ def processar_ordens_habilidades(partida, timeline, stats, ids_campeao, rota="JU
 
     processados = 0
     for participant_id, ordem_habilidades in por_jogador.items():
-        if rota == "UTILITY":
-            if not ordem_habilidades:
-                continue
-            ordem_habilidades = ordem_habilidades[:9]
-        elif len(ordem_habilidades) != 18:
+        if not ordem_habilidades:
             continue
+        ordem_habilidades = ordem_habilidades[:9]
         campeao = campeoes_por_jogador[participant_id]
         estatistica = _linha_campeao(stats, campeao, rota)
         ordens = estatistica.setdefault("ordens_habilidades", {})

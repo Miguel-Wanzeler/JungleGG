@@ -164,7 +164,7 @@ class SuporteColetorTest(unittest.TestCase):
         self.assertEqual(stats["campeoes"]["Thresh"]["rotas"]["UTILITY"]["jogos"], 1)
         self.assertEqual(stats["campeoes"]["Thresh"]["bans"], 1)
 
-    def test_suporte_conta_desde_nivel_1_sem_minimo_e_selva_exige_18(self):
+    def test_duas_rotas_contam_desde_nivel_1_sem_minimo(self):
         # Suporte com 12 level-ups (não chegou ao 18): conta os 9 primeiros.
         stats = stats_vazias()
         slots = [1, 2, 3, 1, 1, 4, 1, 2, 1, 2, 4, 2]
@@ -185,13 +185,23 @@ class SuporteColetorTest(unittest.TestCase):
         ordens = stats["campeoes"]["Thresh"]["rotas"]["UTILITY"]["ordens_habilidades"]
         self.assertEqual(ordens, {"Q,W,E": 1})
 
-        # Selva com 12 level-ups segue sem contar: exige os 18 completos.
+        # Selva idem: 12 level-ups viram prefixo-9, sem exigir nível 18.
         stats = stats_vazias()
         total = coletor.processar_ordens_habilidades(
             partida(), timeline(slots, pid=1), stats, IDS, "JUNGLE"
         )
-        self.assertEqual(total, 0)
-        self.assertNotIn("ordens_habilidades", stats["campeoes"].get("LeeSin", {}))
+        self.assertEqual(total, 1)
+        ordens = stats["campeoes"]["LeeSin"]["ordens_habilidades"]
+        self.assertEqual(ordens, {"Q,W,E,Q,Q,R,Q,W,Q": 1})
+
+        # Selva com poucos level-ups também conta desde o nível 1.
+        stats = stats_vazias()
+        total = coletor.processar_ordens_habilidades(
+            partida(), timeline(slots[:3], pid=1), stats, IDS, "JUNGLE"
+        )
+        self.assertEqual(total, 1)
+        ordens = stats["campeoes"]["LeeSin"]["ordens_habilidades"]
+        self.assertEqual(ordens, {"Q,W,E": 1})
 
     def test_retroativa_utility_nao_duplica_selva_nem_jogos(self):
         stats = stats_vazias()
