@@ -619,6 +619,48 @@ def _formatar_pathing_real(stats_campeao):
         }
     return resultado
 
+def _clear_estimado(campeao):
+    """Rota de clear estimada por perfil do campeão (não é média das
+    partidas: os tempos são estimativas por perfil, como na página de
+    Rotas). Quatro campeões têm perfil próprio; os demais usam o
+    perfil da classe (lutador/assassino começam no Red, os outros no
+    Blue). Usado por /api/campeao e por /api/guia-10min."""
+    classes = campeao.get("classes", [])
+    perfis_clear = {
+        "LeeSin": [
+            ("Red", "0:38"), ("Krugs", "1:23"), ("Raptores", "2:08"),
+            ("Lobos", "2:50"), ("Blue", "3:32"), ("Gromp", "4:10"),
+        ],
+        "MonkeyKing": [
+            ("Blue", "0:38"), ("Gromp", "1:20"), ("Lobos", "2:02"),
+            ("Raptores", "2:48"), ("Red", "3:32"), ("Krugs", "4:12"),
+        ],
+        "Nidalee": [
+            ("Blue", "0:38"), ("Gromp", "1:18"), ("Lobos", "2:00"),
+            ("Raptores", "2:42"), ("Red", "3:28"), ("Krugs", "4:05"),
+        ],
+        "Karthus": [
+            ("Red", "0:38"), ("Krugs", "1:22"), ("Raptores", "2:10"),
+            ("Lobos", "2:58"), ("Blue", "3:40"), ("Gromp", "4:18"),
+        ],
+    }
+    rota_clear = perfis_clear.get(
+        campeao["id"],
+        [
+            ("Red" if "Fighter" in classes or "Assassin" in classes else "Blue", "0:38"),
+            ("Krugs" if "Fighter" in classes or "Assassin" in classes else "Gromp", "1:22"),
+            ("Raptores", "2:08"),
+            ("Lobos", "2:50"),
+            ("Blue" if "Fighter" in classes or "Assassin" in classes else "Red", "3:32"),
+            ("Gromp" if "Fighter" in classes or "Assassin" in classes else "Krugs", "4:10"),
+        ],
+    )
+    return [
+        {"nome": nome, "tempo": tempo, "imagem": IMAGENS_ACAMPAMENTOS[nome]}
+        for nome, tempo in rota_clear
+    ]
+
+
 # {nome} é um parâmetro de caminho: /api/campeao/wukong ou /api/campeao/MonkeyKing
 @app.get("/api/campeao/{nome}")
 async def detalhar_campeao(
@@ -807,40 +849,7 @@ async def detalhar_campeao(
             })
     runas = paginas_runas[0]["runas"] if paginas_runas else []
 
-    classes = campeao.get("classes", [])
-    perfis_clear = {
-        "LeeSin": [
-            ("Red", "0:38"), ("Krugs", "1:23"), ("Raptores", "2:08"),
-            ("Lobos", "2:50"), ("Blue", "3:32"), ("Gromp", "4:10"),
-        ],
-        "MonkeyKing": [
-            ("Blue", "0:38"), ("Gromp", "1:20"), ("Lobos", "2:02"),
-            ("Raptores", "2:48"), ("Red", "3:32"), ("Krugs", "4:12"),
-        ],
-        "Nidalee": [
-            ("Blue", "0:38"), ("Gromp", "1:18"), ("Lobos", "2:00"),
-            ("Raptores", "2:42"), ("Red", "3:28"), ("Krugs", "4:05"),
-        ],
-        "Karthus": [
-            ("Red", "0:38"), ("Krugs", "1:22"), ("Raptores", "2:10"),
-            ("Lobos", "2:58"), ("Blue", "3:40"), ("Gromp", "4:18"),
-        ],
-    }
-    rota_clear = perfis_clear.get(
-        campeao["id"],
-        [
-            ("Red" if "Fighter" in classes or "Assassin" in classes else "Blue", "0:38"),
-            ("Krugs" if "Fighter" in classes or "Assassin" in classes else "Gromp", "1:22"),
-            ("Raptores", "2:08"),
-            ("Lobos", "2:50"),
-            ("Blue" if "Fighter" in classes or "Assassin" in classes else "Red", "3:32"),
-            ("Gromp" if "Fighter" in classes or "Assassin" in classes else "Krugs", "4:10"),
-        ],
-    )
-    clear = [
-        {"nome": nome, "tempo": tempo, "imagem": IMAGENS_ACAMPAMENTOS[nome]}
-        for nome, tempo in rota_clear
-    ] if rota == "selva" else []
+    clear = _clear_estimado(campeao) if rota == "selva" else []
     skills = [
         {
             "tecla": habilidade["tecla"],
@@ -1077,6 +1086,108 @@ async def obter_mapa_calor(
     }
 
 
+# ----------------------------------------------------------------------
+# GUIA "PRIMEIROS 10 MINUTOS" POR CAMPEÃO (checklist).
+# Junta, num só lugar, três coisas que /api/campeao já coleta:
+# 1) o clear estimado (_clear_estimado, por perfil — NÃO é média das
+#    partidas, e o frontend deixa isso explícito);
+# 2) os itens mais observados até os 10 minutos (itens_10_min, selva);
+# 3) a ordem de habilidades mais comum (prefixo de até 9 níveis desde o
+#    nível 1, mesma agregação de /api/campeao).
+# Tudo aqui é PADRÃO OBSERVADO nas partidas coletadas, não prescrição:
+# a resposta traz as amostras e o frontend mostra o aviso em cada item.
+# Na rota suporte não há clear nem itens de 10 min coletados — esses
+# campos voltam vazios e a ordem de habilidades continua valendo.
+# ----------------------------------------------------------------------
+@app.get("/api/guia-10min/{nome}")
+async def guia_primeiros_10_minutos(
+    nome: str = PathParam(..., min_length=1, max_length=64),
+    rota: str = Query("selva", pattern="^(selva|suporte)$"),
+):
+    campeao = await obter_campeao(nome)
+    if campeao is None:
+        raise HTTPException(status_code=404, detail="Campeão não encontrado")
+
+    dados = carregar_estatisticas()
+    stats_topo = dados.get("campeoes", {}).get(campeao["id"], {})
+    stats = _linha_rota(stats_topo, rota)
+    jogos = stats.get("jogos", 0)
+
+    itens_10_min = []
+    for chave, quantidade in sorted(
+        (stats.get("itens_10_min", {}) if rota == "selva" else {}).items(),
+        key=lambda item: (-item[1], item[0]),
+    )[:3]:
+        itens = await obter_itens_por_ids([chave])
+        itens = [
+            item for item in itens
+            if item["no_mapa"] and item["comprando"]
+        ]
+        itens_10_min.extend(
+            {"itens": itens, "jogos": quantidade}
+            for item in itens
+        )
+    total_itens_10_min = sum(entry["jogos"] for entry in itens_10_min)
+    itens_10_min_resposta = [
+        {
+            "itens": [item],
+            "jogos": quantidade,
+            "percentual": (
+                round(quantidade / total_itens_10_min * 100, 1)
+                if total_itens_10_min else 0
+            ),
+        }
+        for quantidade, item in sorted(
+            (
+                (entry["jogos"], entry["itens"][0])
+                for entry in itens_10_min
+            ),
+            key=lambda entry: (-entry[0], entry[1]["nome"]),
+        )
+    ]
+
+    # Mesma agregação de /api/campeao: ordens antigas (18 níveis) e novas
+    # (prefixo de até 9 desde o nível 1) somam no mesmo bucket do prefixo.
+    ordens_habilidades = {}
+    for chave, quantidade in stats.get("ordens_habilidades", {}).items():
+        prefixo = ",".join(chave.split(",")[:9])
+        ordens_habilidades[prefixo] = ordens_habilidades.get(prefixo, 0) + quantidade
+    ordem_coletada = sorted(
+        ordens_habilidades.items(),
+        key=lambda item: (-item[1], item[0]),
+    )
+    ordem = ordem_coletada[0][0].split(",") if ordem_coletada else []
+    amostra_habilidades = ordem_coletada[0][1] if ordem_coletada else 0
+    partidas_habilidades = sum(ordens_habilidades.values())
+
+    skills = [
+        {
+            "tecla": habilidade["tecla"],
+            "nome": habilidade["nome"],
+            "icone": habilidade["icone"],
+        }
+        for habilidade in campeao.get("habilidades", [])
+    ]
+
+    return {
+        **campeao,
+        "rota": rota,
+        "jogos": jogos,
+        "win": (
+            round(stats.get("vitorias", 0) / jogos * 100, 1)
+            if jogos >= MIN_JOGOS else None
+        ),
+        "clear": _clear_estimado(campeao) if rota == "selva" else [],
+        "itens_10_min": itens_10_min_resposta,
+        "amostra_itens_10_min": total_itens_10_min,
+        "ordem_habilidades": ordem,
+        "amostra_habilidades": amostra_habilidades,
+        "partidas_habilidades": partidas_habilidades,
+        "skills": skills,
+        "fonte": "dados" if (itens_10_min_resposta or ordem) else "sem_dados",
+    }
+
+
 # Itens pelos ids: /api/itens?ids=3057,3044,3051
 # Query(...) significa que o parâmetro é obrigatório
 @app.get("/api/itens")
@@ -1200,7 +1311,7 @@ async def sitemap(request: Request):
             base = "https://" + base.removeprefix("http://")
     atualizado = dados.get("atualizado", "")
     lastmod = atualizado[:10] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(atualizado)[:10]) else ""
-    paginas = ["", "campeoes.html", "rotas.html", "sobre.html", "privacidade.html", "termos.html", "contato.html"]
+    paginas = ["", "campeoes.html", "rotas.html", "guia-10min.html", "sobre.html", "privacidade.html", "termos.html", "contato.html"]
     linhas = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',

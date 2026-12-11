@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.guia">JungleGG | Primeiros 10 minutos</title>
+  <meta name="description" content="Guia dos primeiros 10 minutos do JungleGG: clear, itens até os 10 minutos e ordem de habilidades observados nas partidas, em checklist." data-i18n-content="guia.meta">
+  <link rel="icon" href="assets/logo.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/listas.css?v=6">
+  <link rel="stylesheet" href="css/idioma.css?v=1">
+  <!-- Google AdSense: verificação de propriedade e anúncios -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9219474496914249"
+       crossorigin="anonymous"></script>
+</head>
+<body>
+  <a class="pular" href="#guia-conteudo" data-i18n="skip.conteudo">Ir para o conteúdo</a>
+
+  <header class="navbar">
+    <div class="navbar__interno">
+      <a class="logo" href="index.html">
+        <img src="assets/logo.svg?v=2" alt="" width="36" height="36">
+        <span>JungleGG</span>
+      </a>
+      <nav class="navbar__links" aria-label="Principal" data-i18n-aria-label="nav.principal">
+        <a href="index.html" data-i18n="nav.inicio">Início</a>
+        <a href="rotas.html" data-i18n="nav.rotas">Rotas</a>
+        <a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a>
+        <a href="guia-10min.html" aria-current="page" data-i18n="nav.guia">Guia 10 min</a>
+        <a href="sobre.html" data-i18n="nav.sobre">Sobre</a>
+      </nav>
+      <div class="navbar__acoes">
+        <div class="rota-seletor" role="group" aria-label="Rota" data-i18n-aria-label="rota.aria">
+          <button type="button" data-rota="selva" aria-pressed="true" data-i18n="rota.selva">Jungle</button>
+          <button type="button" data-rota="suporte" aria-pressed="false" data-i18n="rota.suporte">Suporte</button>
+        </div>
+        <div class="idioma" role="group" aria-label="Idioma / Language">
+          <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="guia-conteudo">
+    <section class="diretorio-hero">
+      <span class="etiqueta" data-i18n="guia.etiqueta">Guia por campeão</span>
+      <h1 id="guia-titulo" data-i18n="guia.titulo">Primeiros 10 minutos</h1>
+      <p id="guia-subtitulo" data-i18n="guia.subtitulo">Clear, itens até os 10 minutos e ordem de habilidades — o padrão observado nas partidas, em checklist. Marque cada passo conforme fizer.</p>
+      <div class="diretorio-controles">
+        <label class="controle-busca" for="busca-guia">
+          <span class="sr" data-i18n="guia.buscaLabel">Buscar o campeão do guia</span>
+          <input id="busca-guia" type="search" placeholder="Buscar campeão..." data-i18n-placeholder="guia.buscaPlaceholder" autocomplete="off" list="lista-guia">
+          <datalist id="lista-guia"></datalist>
+        </label>
+      </div>
+      <p id="guia-fonte" class="fonte-diretorio" aria-live="polite" data-i18n="guia.carregando">Carregando o guia...</p>
+      <aside class="guia-leitura">
+        <strong data-i18n="guia.aviso">Padrão observado nas partidas ranqueadas de alto elo — não é uma prescrição nem garantia de resultado. Adapte à partida.</strong>
+      </aside>
+    </section>
+
+    <section class="diretorio-lista" aria-labelledby="guia-campeao-titulo" id="secao-guia" hidden>
+      <div class="lista-cabecalho">
+        <div>
+          <span class="etiqueta" data-i18n="guia.etiqueta">Guia por campeão</span>
+          <h2 id="guia-campeao-titulo">Guia</h2>
+        </div>
+        <span id="guia-progresso" class="contador" aria-live="polite"></span>
+      </div>
+      <ol id="lista-passos" class="guia-lista" aria-live="polite"></ol>
+      <p><a id="guia-ver-campeao" href="campeoes.html" data-i18n="guia.verCampeao">Ver guia completo do campeão</a></p>
+    </section>
+    <p id="guia-escolha" class="fonte-diretorio" data-i18n="guia.escolha">Escolha um campeão acima para abrir o guia dos primeiros 10 minutos.</p>
+  </main>
+
+  <footer class="rodape">
+    <div class="rodape__topo">
+      <a class="logo" href="index.html">
+        <img src="assets/logo.svg?v=2" alt="" width="36" height="36">
+        <span>JungleGG</span>
+      </a>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.navegacao">Navegação</h3>
+        <ul>
+          <li><a href="index.html" data-i18n="nav.inicio">Início</a></li>
+          <li><a href="rotas.html" data-i18n="nav.rotas">Rotas</a></li>
+          <li><a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a></li>
+          <li><a href="guia-10min.html" data-i18n="nav.guia">Guia 10 min</a></li>
+          <li><a href="sobre.html" data-i18n="nav.sobre">Sobre</a></li>
+        </ul>
+      </div>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.legal">Legal</h3>
+        <ul>
+          <li><a href="privacidade.html" data-i18n="rodape.privacidade">Privacidade</a></li>
+          <li><a href="termos.html" data-i18n="rodape.termos">Termos de uso</a></li>
+          <li><a href="contato.html" data-i18n="rodape.contato">Contato</a></li>
+        </ul>
+      </div>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.contato">Contato</h3>
+        <ul>
+          <li><a href="https://github.com/Miguel-Wanzeler" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/miguel-wanzeler/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          <li><a href="mailto:contatomiguelwanzeler@gmail.com" data-i18n="rodape.contato">Contato</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="rodape__legal">
+      © 2026 JungleGG. JungleGG isn't endorsed by Riot Games and doesn't reflect the views or
+      opinions of Riot Games or anyone officially involved in producing or managing League of
+      Legends. League of Legends and Riot Games are trademarks or registered trademarks of Riot
+      Games, Inc. League of Legends © Riot Games, Inc.
+    </p>
+  </footer>
+
+  <script defer src="js/i18n.js?v=5"></script>
+  <script defer src="js/seguranca.js?v=1"></script>
+  <script defer src="js/guia-10min.js?v=1"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5b431ed7894144df900553e0594950d7"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
