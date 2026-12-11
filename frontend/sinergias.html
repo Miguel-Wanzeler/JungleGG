@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.sinergias">JungleGG | Sinergia ADC + Suporte</title>
+  <meta name="description" content="Sinergia ADC + Suporte do JungleGG: ranking das melhores duplas da bot lane por taxa de vitória, com filtro por ADC." data-i18n-content="sinergias.meta">
+  <link rel="icon" href="assets/logo.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/listas.css?v=6">
+  <link rel="stylesheet" href="css/idioma.css?v=1">
+  <!-- Google AdSense: verificação de propriedade e anúncios -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9219474496914249"
+       crossorigin="anonymous"></script>
+</head>
+<body>
+  <a class="pular" href="#sinergias-conteudo" data-i18n="skip.conteudo">Ir para o conteúdo</a>
+
+  <header class="navbar">
+    <div class="navbar__interno">
+      <a class="logo" href="index.html">
+        <img src="assets/logo.svg?v=2" alt="" width="36" height="36">
+        <span>JungleGG</span>
+      </a>
+      <nav class="navbar__links" aria-label="Principal" data-i18n-aria-label="nav.principal">
+        <a href="index.html" data-i18n="nav.inicio">Início</a>
+        <a href="rotas.html" data-i18n="nav.rotas">Rotas</a>
+        <a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a>
+        <a href="counter.html" data-i18n="nav.counter">Counter</a>
+        <a href="sinergias.html" aria-current="page" data-i18n="nav.sinergias">Sinergias</a>
+        <a href="sobre.html" data-i18n="nav.sobre">Sobre</a>
+      </nav>
+      <div class="navbar__acoes">
+        <div class="idioma" role="group" aria-label="Idioma / Language">
+          <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="sinergias-conteudo">
+    <section class="diretorio-hero">
+      <span class="etiqueta" data-i18n="sinergias.etiqueta">Duplas da bot lane</span>
+      <h1 id="sinergias-titulo" data-i18n="sinergias.titulo">Sinergia ADC + Suporte</h1>
+      <p id="sinergias-subtitulo" data-i18n="sinergias.subtitulo">As duplas de suporte e ADC com maior taxa de vitória nas partidas coletadas. Filtre por um ADC ou veja o ranking completo.</p>
+      <div class="diretorio-controles">
+        <label class="controle-busca" for="filtro-adc">
+          <span class="sr" data-i18n="sinergias.filtroLabel">Filtrar por ADC</span>
+          <select id="filtro-adc">
+            <option value="" data-i18n="sinergias.todosAdcs">Todos os ADCs</option>
+          </select>
+        </label>
+      </div>
+      <p id="sinergias-fonte" class="fonte-diretorio" aria-live="polite" data-i18n="sinergias.carregando">Carregando duplas...</p>
+      <aside class="guia-leitura">
+        <strong data-i18n="sinergias.aviso">Dupla observada em partidas ranqueadas de alto elo — não é garantia de vantagem na partida. Amostra baixa pede cautela.</strong>
+      </aside>
+    </section>
+
+    <section class="diretorio-lista" aria-labelledby="sinergias-ranking-titulo">
+      <div class="lista-cabecalho">
+        <div>
+          <span class="etiqueta" data-i18n="sinergias.etiqueta">Duplas da bot lane</span>
+          <h2 id="sinergias-ranking-titulo" data-i18n="sinergias.ranking">Melhores duplas</h2>
+        </div>
+      </div>
+      <p id="sinergias-escolha" class="fonte-diretorio" data-i18n="sinergias.escolha">Escolha um ADC acima para ver só as duplas dele, ou veja o ranking completo.</p>
+      <ol id="lista-duplas" class="sinergia-lista" aria-live="polite"></ol>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="rodape__topo">
+      <a class="logo" href="index.html">
+        <img src="assets/logo.svg?v=2" alt="" width="36" height="36">
+        <span>JungleGG</span>
+      </a>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.navegacao">Navegação</h3>
+        <ul>
+          <li><a href="index.html" data-i18n="nav.inicio">Início</a></li>
+          <li><a href="rotas.html" data-i18n="nav.rotas">Rotas</a></li>
+          <li><a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a></li>
+          <li><a href="counter.html" data-i18n="nav.counter">Counter</a></li>
+          <li><a href="sinergias.html" data-i18n="nav.sinergias">Sinergias</a></li>
+          <li><a href="sobre.html" data-i18n="nav.sobre">Sobre</a></li>
+        </ul>
+      </div>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.legal">Legal</h3>
+        <ul>
+          <li><a href="privacidade.html" data-i18n="rodape.privacidade">Privacidade</a></li>
+          <li><a href="termos.html" data-i18n="rodape.termos">Termos de uso</a></li>
+          <li><a href="contato.html" data-i18n="rodape.contato">Contato</a></li>
+        </ul>
+      </div>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.contato">Contato</h3>
+        <ul>
+          <li><a href="https://github.com/Miguel-Wanzeler" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/miguel-wanzeler/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          <li><a href="mailto:contatomiguelwanzeler@gmail.com" data-i18n="rodape.contato">Contato</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="rodape__legal">
+      © 2026 JungleGG. JungleGG isn't endorsed by Riot Games and doesn't reflect the views or
+      opinions of Riot Games or anyone officially involved in producing or managing League of
+      Legends. League of Legends and Riot Games are trademarks or registered trademarks of Riot
+      Games, Inc. League of Legends © Riot Games, Inc.
+    </p>
+  </footer>
+
+  <script defer src="js/i18n.js?v=5"></script>
+  <script defer src="js/seguranca.js?v=1"></script>
+  <script defer src="js/sinergias.js?v=1"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5b431ed7894144df900553e0594950d7"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

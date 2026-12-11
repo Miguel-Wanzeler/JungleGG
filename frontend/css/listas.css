@@ -2127,3 +2127,20 @@
 .guia-clear img, .guia-itens img, .guia-habilidades img { border-radius: 0.35rem; }
 .guia-habilidades__nivel { font-weight: 700; color: var(--texto-secundario, #6b7280); }
 .guia-vazio { color: var(--texto-secundario, #6b7280); margin: 0; }
+
+/* ------------------------------------------------------------------
+   SINERGIA ADC + SUPORTE (sinergias.html): 1 linha por dupla.
+   Reaproveita .counter-selo/.counter-vazio do comparador.
+   ------------------------------------------------------------------ */
+.sinergia-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.sinergia-item {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
+  padding: 0.75rem 0.9rem; border: 1px solid var(--borda, #e5e7eb);
+  border-radius: 0.75rem; background: var(--fundo-card, #fff);
+}
+.sinergia-item__posicao { font-weight: 700; min-width: 2rem; }
+.sinergia-item__dupla { display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 10rem; font-weight: 600; }
+.sinergia-item__dupla img { border-radius: 50%; }
+.sinergia-item__mais { font-weight: 700; color: var(--texto-secundario, #6b7280); }
+.sinergia-item__win { font-weight: 700; }
+.sinergia-item__jogos { color: var(--texto-secundario, #6b7280); font-size: 0.9rem; }
