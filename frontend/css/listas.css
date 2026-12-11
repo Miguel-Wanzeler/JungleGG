@@ -1,3 +1,30 @@
+/* ------------------------------------------------------------------
+   COMPARADOR (counter.html): 1 linha por counter, com build e runas.
+   ------------------------------------------------------------------ */
+.counter-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.counter-item {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
+  padding: 0.75rem 0.9rem; border: 1px solid var(--borda, #e5e7eb);
+  border-radius: 0.75rem; background: var(--fundo-card, #fff);
+}
+.counter-item__posicao { font-weight: 700; min-width: 2rem; }
+.counter-item__campeao { display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 10rem; font-weight: 600; }
+.counter-item__campeao img { border-radius: 50%; }
+.counter-item__win { font-weight: 700; }
+.counter-item__jogos { color: var(--texto-secundario, #6b7280); font-size: 0.9rem; }
+.counter-selo { font-size: 0.8rem; font-weight: 600; padding: 0.15rem 0.5rem; border-radius: 999px; background: #e5e7eb; }
+.counter-selo--forte { background: #dcfce7; color: #166534; }
+.counter-selo--moderada { background: #fef9c3; color: #854d0e; }
+.counter-selo--baixa { background: #fee2e2; color: #991b1b; }
+.counter-item__kit { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+.counter-item__kit strong { display: block; font-size: 0.85rem; margin-bottom: 0.25rem; }
+.counter-kit { display: flex; gap: 0.35rem; align-items: center; }
+.counter-kit img { border-radius: 0.35rem; }
+.counter-item__guia { margin-left: auto; font-weight: 600; }
+.counter-alvo__link { display: flex; align-items: center; gap: 0.75rem; font-size: 1.05rem; }
+.counter-alvo__link img { border-radius: 50%; }
+.counter-vazio { padding: 1rem; color: var(--texto-secundario, #6b7280); }
+
 .diretorio-hero {
   position: relative;
   isolation: isolate;
@@ -2066,6 +2093,24 @@
 }
 
 /* ------------------------------------------------------------------
+   META DA SEMANA (meta.html): ranking simples, 1 linha por campeão.
+   Reaproveita .diretorio-hero/.diretorio-lista; só o item é próprio.
+   ------------------------------------------------------------------ */
+.meta-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.meta-item {
+  display: flex; align-items: center; gap: 0.75rem;
+  padding: 0.6rem 0.9rem; border: 1px solid var(--borda, #e5e7eb);
+  border-radius: 0.75rem; background: var(--fundo-card, #fff);
+}
+.meta-item__posicao { font-weight: 700; min-width: 2rem; }
+.meta-item__campeao { display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 0; font-weight: 600; }
+.meta-item__campeao img { border-radius: 50%; }
+.meta-item__valor { font-weight: 700; font-size: 1.1rem; }
+.meta-item__valor.bom { color: #15803d; }
+.meta-item__valor.ruim { color: #b91c1c; }
+.meta-item__jogos { color: var(--texto-secundario, #6b7280); font-size: 0.9rem; }
+.meta-item__rotulo { color: var(--texto-secundario, #6b7280); font-size: 0.9rem; }
+.meta-vazio { padding: 1rem; color: var(--texto-secundario, #6b7280); }
    GUIA 10 MIN (guia-10min.html): checklist de 3 passos por campeão.
    ------------------------------------------------------------------ */
 .guia-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }

@@ -413,6 +413,149 @@ def _metricas_medias_rota(linha):
 
 
 # Lista com todos os campeões
+# ----------------------------------------------------------------------
+# COMPARADOR "QUAL JUNGLER COUNTERA X?"
+# A API só guarda confrontos de um lado: stats[A].confrontos[B] diz como
+# A se saiu CONTRA B. Para achar quem countera X, varremos todos os
+# campeões A e lemos A.confrontos[X] (vitórias de A contra X). Os
+# "piores matchups" de X são o outro lado da mesma moeda: X.confrontos
+# ordenado pela MENOR win rate de X. Só entram confrontos com 3+ jogos
+# (CONFRONTO_MIN_JOGOS), com selo de amostra (forte >= 10, moderada
+# >= 5, baixa < 5) — igual ao selo usado na página do campeão.
+# Build e runas de cada counter vêm da build/página mais frequente
+# daquele counter (mesma regra de /api/campeao: build só com 3+ jogos).
+# ----------------------------------------------------------------------
+CONFRONTO_MIN_JOGOS = 3
+
+
+def _confianca_confronto(jogos):
+    if jogos >= 10:
+        return "forte"
+    if jogos >= 5:
+        return "moderada"
+    return "baixa"
+
+
+async def _build_frequente(stats):
+    for chave, quantidade in sorted(
+        stats.get("builds", {}).items(),
+        key=lambda item: (-item[1], item[0]),
+    )[:1]:
+        if quantidade < MIN_JOGOS_BUILD:
+            return []
+        itens = await obter_itens_por_ids(chave.split(","))
+        itens = [item for item in itens if _eh_item_final(item)]
+        if len(itens) >= 3:
+            return itens
+    return []
+
+
+async def _runas_frequentes(stats):
+    for chave, quantidade in sorted(
+        stats.get("paginas_runas", {}).items(),
+        key=lambda item: (-item[1], item[0]),
+    )[:1]:
+        pagina = json.loads(chave)
+        principal = pagina.get("principal", [])
+        secundaria = pagina.get("secundaria", [])
+        runas = await obter_runas_por_ids(principal + secundaria)
+        runas = [
+            {
+                **runa,
+                "grupo": (
+                    "Principal" if runa["id"] in principal else "Secundária"
+                ),
+            }
+            for runa in runas
+        ]
+        if runas:
+            return runas
+    return []
+
+
+@app.get("/api/counter")
+async def comparar_counter(
+    alvo: str = Query(..., min_length=1, max_length=64),
+    rota: str = Query("selva", pattern="^(selva|suporte)$"),
+):
+    id_alvo = await resolver_id(alvo)
+    if id_alvo is None:
+        raise HTTPException(status_code=404, detail="Campeão não encontrado")
+    campeoes = await obter_campeoes()
+    por_id = {c["id"]: c for c in campeoes}
+    if id_alvo not in por_id:
+        raise HTTPException(status_code=404, detail="Campeão não encontrado")
+
+    dados = carregar_estatisticas()
+    total = max(dados.get("partidas", 0), 1)
+    estatisticas = dados.get("campeoes", {})
+
+    alvo_topo = estatisticas.get(id_alvo, {})
+    alvo_linha = _linha_rota(alvo_topo, rota)
+    alvo_jogos = alvo_linha.get("jogos", 0)
+    alvo_info = {
+        **por_id[id_alvo],
+        "jogos": alvo_jogos,
+        "win": (
+            round(alvo_linha.get("vitorias", 0) / alvo_jogos * 100, 1)
+            if alvo_jogos >= MIN_JOGOS else None
+        ),
+        "pick": round(alvo_jogos / (total * 2) * 100, 1) if alvo_jogos else 0,
+        "ban": round(alvo_topo.get("bans", 0) / total * 100, 1),
+    }
+
+    # Piores matchups do alvo: confrontos dele, da menor para a maior win.
+    piores = []
+    for adversario, confronto in alvo_linha.get("confrontos", {}).items():
+        jogos = confronto.get("jogos", 0)
+        if jogos < CONFRONTO_MIN_JOGOS or adversario not in por_id:
+            continue
+        piores.append({
+            **por_id[adversario],
+            "win": round(confronto.get("vitorias", 0) / jogos * 100, 1),
+            "jogos": jogos,
+            "confianca": _confianca_confronto(jogos),
+        })
+    piores.sort(key=lambda item: (item["win"], -item["jogos"], item["nome"]))
+
+    # Quem countera o alvo: para cada campeão A, A.confrontos[alvo].
+    counters = []
+    for campeao in campeoes:
+        if campeao["id"] == id_alvo:
+            continue
+        linha = _linha_rota(estatisticas.get(campeao["id"], {}), rota)
+        confronto = linha.get("confrontos", {}).get(id_alvo, {})
+        jogos = confronto.get("jogos", 0)
+        if jogos < CONFRONTO_MIN_JOGOS:
+            continue
+        win_contra_alvo = round(confronto.get("vitorias", 0) / jogos * 100, 1)
+        # Counter de verdade: ganha MAIS do que perde do alvo. Sem esse
+        # filtro, quem perde feio do alvo também entraria na lista.
+        if win_contra_alvo <= 50:
+            continue
+        counters.append({
+            **campeao,
+            "win": win_contra_alvo,
+            "jogos": jogos,
+            "confianca": _confianca_confronto(jogos),
+            "_linha": linha,
+        })
+    counters.sort(key=lambda item: (-item["win"], -item["jogos"], item["nome"]))
+    counters = counters[:5]
+    for counter in counters:
+        linha = counter.pop("_linha")
+        counter["build"] = await _build_frequente(linha)
+        counter["runas"] = await _runas_frequentes(linha)
+
+    return {
+        "alvo": alvo_info,
+        "rota": rota,
+        "corte_confronto": CONFRONTO_MIN_JOGOS,
+        "counters": counters,
+        "piores": piores[:5],
+        "fonte": "dados" if (counters or piores) else "sem_dados",
+    }
+
 @app.get("/api/campeoes")
 async def listar_campeoes(
     rota: str = Query("selva", pattern="^(selva|suporte)$"),
@@ -1296,6 +1439,59 @@ async def procurar_itens(
     return await buscar_itens(nome, max_ouro)
 
 
+# ----------------------------------------------------------------------
+# META DA SEMANA (por patch): top picks, bans e win rate por rota.
+# Reaproveita as agregações de /api/campeoes: mesma linha de rota, mesmo
+# corte mínimo (MIN_JOGOS = 30) para exibir win rate. Ban é geral (não
+# tem rota), como em /api/campeoes. Sem dados suficientes, as listas
+# voltam vazias em vez de inventar um meta — o frontend mostra o aviso.
+# ----------------------------------------------------------------------
+META_TOP_N = 5
+
+
+@app.get("/api/meta")
+async def meta_semana(
+    rota: str = Query("selva", pattern="^(selva|suporte)$"),
+):
+    campeoes = await obter_campeoes()
+    dados = carregar_estatisticas()
+    total = max(dados.get("partidas", 0), 1)
+    estatisticas = dados.get("campeoes", {})
+    linhas = []
+    for campeao in campeoes:
+        stats_topo = estatisticas.get(campeao["id"], {})
+        stats = _linha_rota(stats_topo, rota)
+        jogos = stats.get("jogos", 0)
+        if jogos <= 0:
+            continue
+        linhas.append({
+            **campeao,
+            "jogos": jogos,
+            "win": (
+                round(stats.get("vitorias", 0) / jogos * 100, 1)
+                if jogos >= MIN_JOGOS else None
+            ),
+            "pick": round(jogos / (total * 2) * 100, 1),
+            "ban": round(stats_topo.get("bans", 0) / total * 100, 1),
+        })
+    picks = sorted(linhas, key=lambda l: (-l["jogos"], l["nome"]))[:META_TOP_N]
+    bans = sorted(linhas, key=lambda l: (-l["ban"], -l["jogos"], l["nome"]))[:META_TOP_N]
+    wins = sorted(
+        (l for l in linhas if l["win"] is not None),
+        key=lambda l: (-l["win"], -l["jogos"], l["nome"]),
+    )[:META_TOP_N]
+    return {
+        "rota": rota,
+        "partidas": dados.get("partidas", 0),
+        "atualizado": dados.get("atualizado"),
+        "versao": await obter_versao(),
+        "corte_minimo": MIN_JOGOS,
+        "picks": picks,
+        "bans": bans,
+        "wins": wins,
+    }
+
+
 # Sitemap gerado a partir dos dados: so entram as 4 paginas principais e os
 # campeoes com 30+ partidas (MIN_JOGOS). O <lastmod> e a data de atualizacao
 # dos dados, entao o sitemap se mantem atualizado sozinho quando o coletor
@@ -1311,7 +1507,7 @@ async def sitemap(request: Request):
             base = "https://" + base.removeprefix("http://")
     atualizado = dados.get("atualizado", "")
     lastmod = atualizado[:10] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(atualizado)[:10]) else ""
-    paginas = ["", "campeoes.html", "rotas.html", "guia-10min.html", "sobre.html", "privacidade.html", "termos.html", "contato.html"]
+    paginas = ["", "campeoes.html", "rotas.html", "meta.html", "guia-10min.html", "sobre.html", "privacidade.html", "termos.html", "contato.html"]
     linhas = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
@@ -1330,6 +1526,13 @@ async def sitemap(request: Request):
         if lastmod:
             linhas.append(f"    <lastmod>{escapar_xml(lastmod)}</lastmod>")
         linhas.append("  </url>")
+    # Comparador: entra no sitemap dinâmico (a lista `paginas` acima é
+    # a mesma que a Meta alterou, então não a tocamos aqui).
+    linhas.append("  <url>")
+    linhas.append("    <loc>" + escapar_xml(base + "/" + "counter.html") + "</loc>")
+    if lastmod:
+        linhas.append(f"    <lastmod>{escapar_xml(lastmod)}</lastmod>")
+    linhas.append("  </url>")
     linhas.append("</urlset>")
     return Response(
         content="\n".join(linhas),
