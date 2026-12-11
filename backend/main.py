@@ -556,6 +556,71 @@ async def comparar_counter(
         "fonte": "dados" if (counters or piores) else "sem_dados",
     }
 
+
+# ----------------------------------------------------------------------
+# SINERGIA ADC + SUPORTE: ranking de duplas da bot lane.
+# Os dados já existem: o coletor guarda, na linha UTILITY de cada
+# suporte, `sinergias[adc] = {jogos, vitorias}` (o ADC aliado é o
+# BOTTOM do mesmo time). Aqui varremos todos os suportes e montamos o
+# ranking de duplas por win rate, com amostra mínima (SINERGIA_MIN_JOGOS
+# = 5, igual ao mínimo que a página do campeão já usa pra mostrar a
+# sinergia) e selo de amostra (forte >= 10, moderada >= 5, baixa < 5 —
+# o mesmo `_confianca_confronto` do comparador).
+# Filtro opcional ?adc=<id ou nome>: 404 se o ADC não existe no Data
+# Dragon. Sem duplas com amostra mínima, a lista volta vazia em vez de
+# inventar um ranking — a página mostra o aviso.
+# ----------------------------------------------------------------------
+SINERGIA_MIN_JOGOS = 5
+
+
+@app.get("/api/sinergias")
+async def listar_sinergias(
+    adc: str | None = Query(None, min_length=1, max_length=64),
+    min_jogos: int = Query(SINERGIA_MIN_JOGOS, ge=1, le=100),
+):
+    id_adc = None
+    if adc:
+        id_adc = await resolver_id(adc)
+        if id_adc is None:
+            raise HTTPException(status_code=404, detail="Campeão não encontrado")
+    campeoes = await obter_campeoes()
+    por_id = {c["id"]: c for c in campeoes}
+    if id_adc is not None and id_adc not in por_id:
+        raise HTTPException(status_code=404, detail="Campeão não encontrado")
+
+    dados = carregar_estatisticas()
+    estatisticas = dados.get("campeoes", {})
+    duplas = []
+    adcs_com_dupla = {}
+    for campeao in campeoes:
+        linha = _linha_rota(estatisticas.get(campeao["id"], {}), "suporte")
+        for id_adc_dupla, sinergia in linha.get("sinergias", {}).items():
+            jogos = sinergia.get("jogos", 0)
+            if jogos < min_jogos or id_adc_dupla not in por_id:
+                continue
+            if id_adc is not None and id_adc_dupla != id_adc:
+                continue
+            duplas.append({
+                "suporte": campeao,
+                "adc": por_id[id_adc_dupla],
+                "jogos": jogos,
+                "win": round(sinergia.get("vitorias", 0) / jogos * 100, 1),
+                "confianca": _confianca_confronto(jogos),
+            })
+            adcs_com_dupla[id_adc_dupla] = por_id[id_adc_dupla]
+    duplas.sort(key=lambda d: (-d["win"], -d["jogos"], d["suporte"]["nome"], d["adc"]["nome"]))
+    return {
+        "adc": por_id[id_adc] if id_adc else None,
+        "corte_minimo": min_jogos,
+        "adcs": [
+            adcs_com_dupla[k]
+            for k in sorted(adcs_com_dupla, key=lambda k: por_id[k]["nome"])
+        ],
+        "duplas": duplas[:50],
+        "fonte": "dados" if duplas else "sem_dados",
+    }
+
+
 @app.get("/api/campeoes")
 async def listar_campeoes(
     rota: str = Query("selva", pattern="^(selva|suporte)$"),
@@ -1396,7 +1461,7 @@ async def sitemap(request: Request):
             base = "https://" + base.removeprefix("http://")
     atualizado = dados.get("atualizado", "")
     lastmod = atualizado[:10] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(atualizado)[:10]) else ""
-    paginas = ["", "campeoes.html", "rotas.html", "meta.html", "sobre.html", "privacidade.html", "termos.html", "contato.html"]
+    paginas = ["", "campeoes.html", "rotas.html", "meta.html", "sinergias.html", "sobre.html", "privacidade.html", "termos.html", "contato.html"]
     linhas = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
