@@ -78,11 +78,15 @@ function desenharCampeoes() {
 
   const filtrados = campeoes
     .filter((campeao) => {
+      // A API devolve o catálogo inteiro (173) nas duas rotas; só quem
+      // jogou na rota selecionada entra na lista — sem isso, o Suporte
+      // mostrava junglers com 0 partidas e o contador ficava em 173.
+      const jogouRota = campeao.jogos > 0;
       const combinaNome = !termo
         || semAcentos(`${campeao.nome} ${campeao.id}`).includes(termo);
       const combinaClasse = !classe || campeao.classes.includes(classe);
       const temDados = !soComDados || (campeao.jogos >= 30 && campeao.win != null);
-      return combinaNome && combinaClasse && temDados;
+      return jogouRota && combinaNome && combinaClasse && temDados;
     })
     .sort((a, b) => {
       if (ordem === "nome") return a.nome.localeCompare(b.nome, "pt-BR");

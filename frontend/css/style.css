@@ -5,9 +5,11 @@
 :root {
   --fundo: #0F1319;
   --superficie: #161B22;
+  --fundo-card: #161B22;
   --borda: #2D3748;
   --texto: #FFFFFF;
   --suave: #A0AEC0;
+  --texto-secundario: #A0AEC0;
   --azul: #3B82F6;      /* destaque: foco, aba ativa, link atual */
   --verde: #22C55E;     /* winrate acima de 50% */
   --vermelho: #EF4444;  /* winrate abaixo de 50% */

@@ -1189,13 +1189,19 @@
     return texto;
   }
 
+  // data-i18n-vars interpola variáveis na tradução (ex.: n vira 30).
+  function varsDe(el) {
+    try { return JSON.parse(el.getAttribute("data-i18n-vars") || "null"); }
+    catch (e) { return null; }
+  }
+
   function aplicarEstatico() {
     document.documentElement.lang = lang === "pt" ? "pt-BR" : "en";
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
-      el.textContent = t(el.getAttribute("data-i18n"));
+      el.textContent = t(el.getAttribute("data-i18n"), varsDe(el));
     });
     document.querySelectorAll("[data-i18n-html]").forEach(function (el) {
-      el.innerHTML = t(el.getAttribute("data-i18n-html"));
+      el.innerHTML = t(el.getAttribute("data-i18n-html"), varsDe(el));
     });
     document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
       el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder")));
