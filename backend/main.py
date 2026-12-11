@@ -1329,6 +1329,58 @@ async def comparar_counter(
     }
 
 
+# META DA SEMANA (por patch): top picks, bans e win rate por rota.
+# Reaproveita as agregações de /api/campeoes: mesma linha de rota, mesmo
+# corte mínimo (MIN_JOGOS = 30) para exibir win rate. Ban é geral (não
+# tem rota), como em /api/campeoes. Sem dados suficientes, as listas
+# voltam vazias em vez de inventar um meta — o frontend mostra o aviso.
+# ----------------------------------------------------------------------
+META_TOP_N = 5
+
+
+@app.get("/api/meta")
+async def meta_semana(
+    rota: str = Query("selva", pattern="^(selva|suporte)$"),
+):
+    campeoes = await obter_campeoes()
+    dados = carregar_estatisticas()
+    total = max(dados.get("partidas", 0), 1)
+    estatisticas = dados.get("campeoes", {})
+    linhas = []
+    for campeao in campeoes:
+        stats_topo = estatisticas.get(campeao["id"], {})
+        stats = _linha_rota(stats_topo, rota)
+        jogos = stats.get("jogos", 0)
+        if jogos <= 0:
+            continue
+        linhas.append({
+            **campeao,
+            "jogos": jogos,
+            "win": (
+                round(stats.get("vitorias", 0) / jogos * 100, 1)
+                if jogos >= MIN_JOGOS else None
+            ),
+            "pick": round(jogos / (total * 2) * 100, 1),
+            "ban": round(stats_topo.get("bans", 0) / total * 100, 1),
+        })
+    picks = sorted(linhas, key=lambda l: (-l["jogos"], l["nome"]))[:META_TOP_N]
+    bans = sorted(linhas, key=lambda l: (-l["ban"], -l["jogos"], l["nome"]))[:META_TOP_N]
+    wins = sorted(
+        (l for l in linhas if l["win"] is not None),
+        key=lambda l: (-l["win"], -l["jogos"], l["nome"]),
+    )[:META_TOP_N]
+    return {
+        "rota": rota,
+        "partidas": dados.get("partidas", 0),
+        "atualizado": dados.get("atualizado"),
+        "versao": await obter_versao(),
+        "corte_minimo": MIN_JOGOS,
+        "picks": picks,
+        "bans": bans,
+        "wins": wins,
+    }
+
+
 # Sitemap gerado a partir dos dados: so entram as 4 paginas principais e os
 # campeoes com 30+ partidas (MIN_JOGOS). O <lastmod> e a data de atualizacao
 # dos dados, entao o sitemap se mantem atualizado sozinho quando o coletor
@@ -1344,7 +1396,7 @@ async def sitemap(request: Request):
             base = "https://" + base.removeprefix("http://")
     atualizado = dados.get("atualizado", "")
     lastmod = atualizado[:10] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(atualizado)[:10]) else ""
-    paginas = ["", "campeoes.html", "rotas.html", "counter.html", "sobre.html", "privacidade.html", "termos.html", "contato.html"]
+    paginas = ["", "campeoes.html", "rotas.html", "meta.html", "counter.html", "sobre.html", "privacidade.html", "termos.html", "contato.html"]
     linhas = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
