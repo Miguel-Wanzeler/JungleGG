@@ -5,7 +5,7 @@
 .counter-item {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem;
   padding: 0.75rem 0.9rem; border: 1px solid var(--borda, #e5e7eb);
-  border-radius: 0.75rem; background: var(--fundo-card, #fff);
+  border-radius: 0.75rem; background: var(--fundo-card, #161B22);
 }
 .counter-item__posicao { font-weight: 700; min-width: 2rem; }
 .counter-item__campeao { display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 10rem; font-weight: 600; }
@@ -2100,14 +2100,14 @@
 .meta-item {
   display: flex; align-items: center; gap: 0.75rem;
   padding: 0.6rem 0.9rem; border: 1px solid var(--borda, #e5e7eb);
-  border-radius: 0.75rem; background: var(--fundo-card, #fff);
+  border-radius: 0.75rem; background: var(--fundo-card, #161B22);
 }
 .meta-item__posicao { font-weight: 700; min-width: 2rem; }
 .meta-item__campeao { display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 0; font-weight: 600; }
 .meta-item__campeao img { border-radius: 50%; }
 .meta-item__valor { font-weight: 700; font-size: 1.1rem; }
-.meta-item__valor.bom { color: #15803d; }
-.meta-item__valor.ruim { color: #b91c1c; }
+.meta-item__valor.bom { color: var(--verde); }
+.meta-item__valor.ruim { color: var(--vermelho); }
 .meta-item__jogos { color: var(--texto-secundario, #6b7280); font-size: 0.9rem; }
 .meta-item__rotulo { color: var(--texto-secundario, #6b7280); font-size: 0.9rem; }
 .meta-vazio { padding: 1rem; color: var(--texto-secundario, #6b7280); }
