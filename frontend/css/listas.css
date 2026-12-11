@@ -1971,11 +1971,20 @@
   }
 
   .sobre-bloco--principal,
-  .sobre-bloco--contato {
+  .sobre-bloco--contato,
+  .sobre-bloco--apoie {
     padding: 20px;
   }
 
+  .sobre-bloco--apoie {
+    grid-template-columns: 1fr;
+  }
+
   .sobre-contatos {
+    grid-template-columns: 1fr;
+  }
+
+  .apoie-valores {
     grid-template-columns: 1fr;
   }
 

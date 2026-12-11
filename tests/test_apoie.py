@@ -20,9 +20,13 @@ Regras travadas aqui:
 - nada de "Paga um Café" / mepagaumcafe no site: o serviço quebrou;
 - nada de pop-up, modal ou botão fixo pedindo doação.
 """
+import importlib
+import importlib.util
 import re
 import unittest
 from pathlib import Path
+
+import numpy as np
 
 RAIZ = Path(__file__).resolve().parents[1]
 FRONTEND = RAIZ / "frontend"
@@ -54,6 +58,67 @@ CHAVES_APOIE = [
 
 def ler(nome):
     return (FRONTEND / nome).read_text(encoding="utf-8")
+
+
+def decodificar_qr_svg(caminho_svg):
+    """Decodifica o QR do SVG com o OpenCV (decodificador independente).
+
+    Reconstrói a matriz de módulos a partir dos traços horizontais do
+    <path class="qrline"> gerado pelo segno (M x y.5 h len, com saltos
+    relativos m dx dy), renderiza a matriz numa imagem e decodifica com
+    cv2.QRCodeDetector. Devolve o texto decodificado ("" se ilegível).
+    """
+    import cv2
+
+    svg = Path(caminho_svg).read_text(encoding="utf-8")
+    m = re.search(r'<path class="qrline"[^>]*d="([^"]+)"', svg)
+    assert m, "path qrline não encontrado no SVG"
+    partes = re.findall(r"[MmHh]|-?\d+(?:\.\d+)?", m.group(1))
+    x = y = 0.0
+    cmd = None
+    corridas = []  # (x0, linha, comprimento)
+    idx = 0
+    while idx < len(partes):
+        p = partes[idx]
+        if p in "MmHh":
+            cmd = p
+            idx += 1
+            continue
+        if cmd == "M":
+            x = float(partes[idx])
+            y = float(partes[idx + 1])
+            idx += 2
+        elif cmd == "m":
+            x += float(partes[idx])
+            y += float(partes[idx + 1])
+            idx += 2
+        elif cmd in ("H", "h"):
+            comp = float(partes[idx])
+            idx += 1
+            corridas.append((x, y, comp))
+            x += comp
+        else:
+            raise ValueError(f"token inesperado {p!r} no path do QR")
+    linhas = {}
+    for x0, yy, comp in corridas:
+        linhas.setdefault(int(yy - 0.5), []).append((int(x0), int(comp)))
+    tamanho = max(
+        max(x0 + comp for x0, comp in segs) for segs in linhas.values()
+    )
+    tamanho = max(tamanho, max(linhas) + 1)
+    matriz = np.zeros((tamanho, tamanho), dtype=np.uint8)
+    for linha, segs in linhas.items():
+        for x0, comp in segs:
+            matriz[linha, x0:x0 + comp] = 1
+    escala = 10
+    imagem = np.full(
+        (tamanho * escala + 40, tamanho * escala + 40), 255, dtype=np.uint8
+    )
+    imagem[20:20 + tamanho * escala, 20:20 + tamanho * escala] = np.kron(
+        1 - matriz, np.ones((escala, escala), dtype=np.uint8)
+    ) * 255
+    dados, _, _ = cv2.QRCodeDetector().detectAndDecode(imagem)
+    return dados
 
 
 class TestApoiePagina(unittest.TestCase):
@@ -111,6 +176,43 @@ class TestApoiePagina(unittest.TestCase):
         self.assertNotIn("br.gov.bcb.pix", html)
         self.assertNotIn("000201", html)
         self.assertNotRegex(html, r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
+        # o rótulo não pode dizer "Pix direto": o QR codifica a URL do
+        # Mercado Pago, não um payload Pix
+        i18n = ler("js/i18n.js")
+        self.assertNotIn("Pix direto", i18n)
+        self.assertNotIn("Direct Pix", i18n)
+        self.assertNotIn("Pix direto", html)
+        # prova reproduzível: decodifica o QR do SVG com um decodificador
+        # independente (OpenCV) e exige exatamente o link livre
+        cv2 = importlib.import_module("cv2") if importlib.util.find_spec("cv2") else None
+        self.assertIsNotNone(cv2, "OpenCV (cv2) necessário para decodificar o QR")
+        dados = decodificar_qr_svg(qr)
+        self.assertEqual(dados, MP_LIVRE)
+
+    def test_textos_apoie_sem_afirmacao_falsa(self):
+        # o site tem AdSense em verificação: não pode afirmar que não
+        # tem anúncios; o correto é gratuito, sem cadastro e sem paywall
+        i18n = ler("js/i18n.js")
+        self.assertNotIn("não tem anúncios", i18n)
+        self.assertNotIn("has no ads", i18n)
+        self.assertIn("sem cadastro e sem paywall", i18n)
+        self.assertIn("no sign-up and no paywall", i18n)
+        sobre = ler("sobre.html")
+        self.assertNotIn("não tem anúncios", sobre)
+
+    def test_layout_apoie_em_uma_coluna_no_celular(self):
+        # em 360px os cards de valores e o bloco da Sobre não podem
+        # estourar: em @media (max-width: 640px) os dois grids viram 1fr
+        css = ler("css/listas.css")
+        bloco = css.split("@media (max-width: 640px)", 1)[1]
+        regras = re.findall(r"\.apoie-valores \{[^}]*\}", bloco)
+        self.assertTrue(
+            any("grid-template-columns: 1fr" in r for r in regras),
+            "regra mobile de .apoie-valores ausente")
+        regras = re.findall(r"\.sobre-bloco--apoie \{[^}]*\}", bloco)
+        self.assertTrue(
+            any("grid-template-columns: 1fr" in r for r in regras),
+            "regra mobile de .sobre-bloco--apoie ausente")
 
     def test_sem_paga_um_cafe_e_sem_popup(self):
         for nome in PAGINAS:
