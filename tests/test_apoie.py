@@ -13,8 +13,9 @@ Regras travadas aqui:
   inventar outro destino de pagamento;
 - links externos de pagamento: rel="nofollow noopener" e target="_blank";
 - link interno para /apoie.html é dofollow (página do próprio site);
-- Pix direto: a seção do QR existe, mas NENHUMA chave foi inventada —
-  o texto diz explicitamente que falta cadastrar a chave Pix do Miguel;
+- QR Code: gerado a partir do link livre do Mercado Pago
+  (https://link.mercadopago.com.br/junglegg), verificado por
+  decodificação; sem Pix direto por enquanto e sem chave inventada —
   nunca usar CPF, telefone ou e-mail como chave;
 - nada de "Paga um Café" / mepagaumcafe no site: o serviço quebrou;
 - nada de pop-up, modal ou botão fixo pedindo doação.
@@ -43,7 +44,7 @@ CHAVES_APOIE = [
     "apoie.valoresTitulo", "apoie.valoresDesc", "apoie.valor5",
     "apoie.valor5Desc", "apoie.valor15", "apoie.valor15Desc",
     "apoie.valorLivre", "apoie.valorLivreDesc", "apoie.pixEtiqueta",
-    "apoie.pixTitulo", "apoie.pixDesc", "apoie.faqEtiqueta",
+    "apoie.pixTitulo", "apoie.pixAlt", "apoie.pixDesc", "apoie.faqEtiqueta",
     "apoie.faqTitulo", "apoie.faq1P", "apoie.faq1R", "apoie.faq2P",
     "apoie.faq2R", "apoie.faq3P", "apoie.faq3R", "apoie.avisoTitulo",
     "apoie.avisoDesc", "sb.apoieEtiqueta", "sb.apoieTitulo",
@@ -93,12 +94,20 @@ class TestApoiePagina(unittest.TestCase):
             self.assertIn('target="_blank"', m.group(0))
             self.assertIn('rel="nofollow noopener"', m.group(0))
 
-    def test_pix_direto_sem_chave_inventada(self):
+    def test_qr_apoie_do_link_livre(self):
+        import xml.etree.ElementTree as ET
         html = ler("apoie.html")
         self.assertIn('data-i18n="apoie.pixTitulo"', html)
-        self.assertIn("em breve", html.lower())
-        # nenhum QR/chave real: não há código Pix nem CPF/telefone/e-mail
-        # como chave em lugar nenhum da página
+        self.assertIn('src="assets/qr-apoie.svg?v=1"', html)
+        self.assertIn('data-i18n-alt="apoie.pixAlt"', html)
+        # o QR não é "em breve": ele existe e é um SVG válido
+        self.assertNotIn("em breve", html.lower())
+        qr = FRONTEND / "assets" / "qr-apoie.svg"
+        self.assertTrue(qr.is_file())
+        raiz = ET.parse(qr).getroot()
+        self.assertTrue(raiz.tag.endswith("svg"))
+        # sem Pix direto por enquanto: nenhum payload Pix nem CPF como
+        # chave em lugar nenhum da página
         self.assertNotIn("br.gov.bcb.pix", html)
         self.assertNotIn("000201", html)
         self.assertNotRegex(html, r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b")
