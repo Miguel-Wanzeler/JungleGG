@@ -2111,3 +2111,19 @@
 .meta-item__jogos { color: var(--texto-secundario, #6b7280); font-size: 0.9rem; }
 .meta-item__rotulo { color: var(--texto-secundario, #6b7280); font-size: 0.9rem; }
 .meta-vazio { padding: 1rem; color: var(--texto-secundario, #6b7280); }
+   GUIA 10 MIN (guia-10min.html): checklist de 3 passos por campeão.
+   ------------------------------------------------------------------ */
+.guia-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.guia-passo {
+  padding: 0.9rem; border: 1px solid var(--borda, #e5e7eb);
+  border-radius: 0.75rem; background: var(--fundo-card, #fff);
+}
+.guia-passo__cabecalho { display: flex; align-items: center; gap: 0.6rem; cursor: pointer; font-size: 1.05rem; }
+.guia-passo__cabecalho input { width: 1.25rem; height: 1.25rem; accent-color: #15803d; }
+.guia-passo__selo { font-size: 0.8rem; font-weight: 600; padding: 0.15rem 0.5rem; border-radius: 999px; background: #dcfce7; color: #166534; }
+.guia-passo__fonte { color: var(--texto-secundario, #6b7280); font-size: 0.9rem; margin: 0.5rem 0 0.75rem; }
+.guia-clear, .guia-itens, .guia-habilidades { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.guia-clear li, .guia-itens li, .guia-habilidades li { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.6rem; border: 1px solid var(--borda, #e5e7eb); border-radius: 0.6rem; }
+.guia-clear img, .guia-itens img, .guia-habilidades img { border-radius: 0.35rem; }
+.guia-habilidades__nivel { font-weight: 700; color: var(--texto-secundario, #6b7280); }
+.guia-vazio { color: var(--texto-secundario, #6b7280); margin: 0; }
