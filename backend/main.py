@@ -1627,6 +1627,18 @@ ATALHOS_LEGAIS = {
 }
 
 
+@app.get("/index.html")
+async def redirecionar_index(request: Request):
+    # URL limpa: a home é "/" — /index.html redireciona (301) para "/",
+    # preservando a query string (ex.: /index.html?rota=suporte
+    # vira /?rota=suporte). Fica antes do StaticFiles, que serviria
+    # o arquivo direto sem redirecionar.
+    destino = "/"
+    if request.url.query:
+        destino += "?" + request.url.query
+    return RedirectResponse(url=destino, status_code=301)
+
+
 @app.get("/privacy")
 @app.get("/privacy-policy")
 @app.get("/terms")

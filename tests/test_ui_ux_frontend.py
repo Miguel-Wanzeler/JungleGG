@@ -23,7 +23,7 @@ PAGINAS = ["index.html", "rotas.html", "campeoes.html", "meta.html",
            "counter.html", "sobre.html", "campeao.html", "privacidade.html",
            "termos.html", "contato.html", "guia-10min.html",
            "sinergias.html"]
-NAV_ESPERADO = ["index.html", "rotas.html", "campeoes.html", "meta.html",
+NAV_ESPERADO = ["/", "rotas.html", "campeoes.html", "meta.html",
                 "counter.html", "guia-10min.html", "sinergias.html",
                 "sobre.html"]
 
@@ -108,7 +108,9 @@ class TestNavegacaoHarmonizada(unittest.TestCase):
                 atuais = re.findall(r'href="([^"]+)" aria-current="page"', nav)
                 # Páginas fora do menu (campeão, privacidade, termos,
                 # contato) não têm item próprio: nenhum aria-current.
-                esperado = [pagina] if pagina in NAV_ESPERADO else []
+                # A home é "/" na navegação (URL limpa, sem index.html).
+                href_atual = "/" if pagina == "index.html" else pagina
+                esperado = [href_atual] if href_atual in NAV_ESPERADO else []
                 self.assertEqual(atuais, esperado)
 
     def test_chaves_nav_existem_pt_en(self):
