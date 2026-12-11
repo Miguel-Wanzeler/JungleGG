@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n="title.counter">JungleGG | Qual jungler countera?</title>
+  <meta name="description" content="Comparador do JungleGG: descubra qual jungler countera um campeão, os piores matchups dele e a build e as runas do counter." data-i18n-content="counter.meta">
+  <link rel="icon" href="assets/logo.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/listas.css?v=5">
+  <link rel="stylesheet" href="css/idioma.css?v=1">
+  <!-- Google AdSense: verificação de propriedade e anúncios -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9219474496914249"
+       crossorigin="anonymous"></script>
+</head>
+<body>
+  <a class="pular" href="#counter-conteudo" data-i18n="skip.conteudo">Ir para o conteúdo</a>
+
+  <header class="navbar">
+    <div class="navbar__interno">
+      <a class="logo" href="index.html">
+        <img src="assets/logo.svg?v=2" alt="" width="36" height="36">
+        <span>JungleGG</span>
+      </a>
+      <nav class="navbar__links" aria-label="Principal" data-i18n-aria-label="nav.principal">
+        <a href="index.html" data-i18n="nav.inicio">Início</a>
+        <a href="rotas.html" data-i18n="nav.rotas">Rotas</a>
+        <a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a>
+        <a href="counter.html" aria-current="page" data-i18n="nav.counter">Counter</a>
+        <a href="sobre.html" data-i18n="nav.sobre">Sobre</a>
+      </nav>
+      <div class="navbar__acoes">
+        <div class="rota-seletor" role="group" aria-label="Rota" data-i18n-aria-label="rota.aria">
+          <button type="button" data-rota="selva" aria-pressed="true" data-i18n="rota.selva">Jungle</button>
+          <button type="button" data-rota="suporte" aria-pressed="false" data-i18n="rota.suporte">Suporte</button>
+        </div>
+        <div class="idioma" role="group" aria-label="Idioma / Language">
+          <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="counter-conteudo">
+    <section class="diretorio-hero">
+      <span class="etiqueta" data-i18n="counter.etiqueta">Comparador de confrontos</span>
+      <h1 id="counter-titulo" data-i18n="counter.titulo">Qual jungler countera?</h1>
+      <p id="counter-subtitulo" data-i18n="counter.subtitulo">Escolha um campeão e veja quem ganha dele nos confrontos coletados, com build e runas do counter — e os piores matchups dele.</p>
+      <div class="diretorio-controles">
+        <label class="controle-busca" for="busca-alvo">
+          <span class="sr" data-i18n="counter.buscaLabel">Buscar o campeão que você quer counterar</span>
+          <input id="busca-alvo" type="search" placeholder="Buscar campeão..." data-i18n-placeholder="counter.buscaPlaceholder" autocomplete="off" list="lista-alvos">
+          <datalist id="lista-alvos"></datalist>
+        </label>
+      </div>
+      <p id="counter-fonte" class="fonte-diretorio" aria-live="polite" data-i18n="counter.carregando">Carregando campeões...</p>
+      <aside class="guia-leitura">
+        <strong data-i18n="counter.aviso">Confronto observado em partidas ranqueadas de alto elo — não é garantia de vantagem na partida. Amostra baixa pede cautela.</strong>
+      </aside>
+    </section>
+
+    <section class="diretorio-lista" aria-labelledby="counter-alvo-titulo" id="secao-alvo" hidden>
+      <div class="lista-cabecalho">
+        <div>
+          <span class="etiqueta" data-i18n="counter.etiqueta">Comparador de confrontos</span>
+          <h2 id="counter-alvo-titulo">Contra</h2>
+        </div>
+      </div>
+      <div id="alvo-card" class="counter-alvo"></div>
+    </section>
+
+    <section class="diretorio-lista" aria-labelledby="counter-quem-titulo">
+      <div class="lista-cabecalho">
+        <div>
+          <span class="etiqueta" data-i18n="counter.etiqueta">Comparador de confrontos</span>
+          <h2 id="counter-quem-titulo">Quem countera</h2>
+        </div>
+      </div>
+      <p id="counter-escolha" class="fonte-diretorio" data-i18n="counter.escolha">Escolha um campeão acima para ver os counters dele.</p>
+      <ol id="lista-counters" class="counter-lista" aria-live="polite"></ol>
+    </section>
+
+    <section class="diretorio-lista" aria-labelledby="counter-piores-titulo">
+      <div class="lista-cabecalho">
+        <div>
+          <span class="etiqueta" data-i18n="counter.etiqueta">Comparador de confrontos</span>
+          <h2 id="counter-piores-titulo">Piores matchups</h2>
+        </div>
+      </div>
+      <ol id="lista-piores" class="counter-lista" aria-live="polite"></ol>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="rodape__topo">
+      <a class="logo" href="index.html">
+        <img src="assets/logo.svg?v=2" alt="" width="36" height="36">
+        <span>JungleGG</span>
+      </a>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.navegacao">Navegação</h3>
+        <ul>
+          <li><a href="index.html" data-i18n="nav.inicio">Início</a></li>
+          <li><a href="rotas.html" data-i18n="nav.rotas">Rotas</a></li>
+          <li><a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a></li>
+          <li><a href="counter.html" data-i18n="nav.counter">Counter</a></li>
+          <li><a href="sobre.html" data-i18n="nav.sobre">Sobre</a></li>
+        </ul>
+      </div>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.legal">Legal</h3>
+        <ul>
+          <li><a href="privacidade.html" data-i18n="rodape.privacidade">Privacidade</a></li>
+          <li><a href="termos.html" data-i18n="rodape.termos">Termos de uso</a></li>
+          <li><a href="contato.html" data-i18n="rodape.contato">Contato</a></li>
+        </ul>
+      </div>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.contato">Contato</h3>
+        <ul>
+          <li><a href="https://github.com/Miguel-Wanzeler" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/miguel-wanzeler/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          <li><a href="mailto:contatomiguelwanzeler@gmail.com" data-i18n="rodape.contato">Contato</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="rodape__legal">
+      © 2026 JungleGG. JungleGG isn't endorsed by Riot Games and doesn't reflect the views or
+      opinions of Riot Games or anyone officially involved in producing or managing League of
+      Legends. League of Legends and Riot Games are trademarks or registered trademarks of Riot
+      Games, Inc. League of Legends © Riot Games, Inc.
+    </p>
+  </footer>
+
+  <script defer src="js/i18n.js?v=4"></script>
+  <script defer src="js/seguranca.js?v=1"></script>
+  <script defer src="js/counter.js?v=1"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5b431ed7894144df900553e0594950d7"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
