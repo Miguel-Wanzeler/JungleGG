@@ -13,7 +13,7 @@ certifi==2026.11.20
     #   httpx
 click==8.5.1
     # via uvicorn
-fastapi==0.165.2
+fastapi==0.167.0
     # via -r requirements.in
 h11==0.16.0
     # via
@@ -37,12 +37,10 @@ starlette==1.10.0
     # via fastapi
 typing-extensions==4.16.0
     # via
-    #   anyio
     #   fastapi
     #   opentelemetry-api
     #   pydantic
     #   pydantic-core
-    #   starlette
     #   typing-inspection
 typing-inspection==0.4.5
     # via
