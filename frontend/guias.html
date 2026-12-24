@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JungleGG | Guias da selva e do suporte</title>
+  <meta name="description" content="Guias originais do JungleGG: como ler winrate, pick e ban, planejar os primeiros 10 minutos, wardar contra invade, escolher objetivos, fazer pathing e jogar de suporte.">
+  <link rel="icon" href="assets/logo.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/guias.css?v=1">
+  <link rel="stylesheet" href="css/idioma.css?v=1">
+  <!-- Google AdSense: verificação de propriedade e anúncios -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9219474496914249"
+       crossorigin="anonymous"></script>
+</head>
+<body>
+  <a class="pular" href="#guias">Ir para os guias</a>
+
+  <header class="navbar">
+    <div class="navbar__interno">
+      <a class="logo" href="/">
+        <img src="assets/logo.svg?v=2" alt="" width="36" height="36">
+        <span>JungleGG</span>
+      </a>
+      <nav class="navbar__links" aria-label="Principal" data-i18n-aria-label="nav.principal">
+        <a href="/" data-i18n="nav.inicio">Início</a>
+        <a href="rotas.html" data-i18n="nav.rotas">Rotas</a>
+        <a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a>
+        <a href="meta.html" data-i18n="nav.meta">Meta</a>
+        <a href="counter.html" data-i18n="nav.counter">Counter</a>
+        <a href="guia-10min.html" data-i18n="nav.guia">Guia 10 min</a>
+        <a href="guias.html" aria-current="page">Guias</a>
+        <a href="sinergias.html" data-i18n="nav.sinergias">Sinergias</a>
+        <a href="sobre.html" data-i18n="nav.sobre">Sobre</a>
+      </nav>
+      <div class="navbar__acoes">
+        <div class="idioma" role="group" aria-label="Idioma / Language">
+          <button type="button" data-lang="pt" aria-pressed="true">PT</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="guias">
+    <section class="guias-hero">
+      <h1>Guias da selva e do suporte</h1>
+      <p>
+        Estatística sem interpretação vira número solto. Estes guias explicam, em texto
+        direto, como usar os dados do JungleGG e como transformar leitura de mapa,
+        rota de clear e visão em decisões melhores dentro da partida. São textos
+        originais do projeto, escritos para quem joga de jungle ou de suporte e quer
+        entender o porquê por trás de cada escolha — não só copiar a build do momento.
+      </p>
+    </section>
+
+    <nav class="guias-indice" aria-label="Índice de guias">
+      <ul>
+        <li><a href="#ler-estatisticas">Como ler winrate, pick e ban</a></li>
+        <li><a href="#primeiros-10-minutos">Primeiros 10 minutos</a></li>
+        <li><a href="#visao-contra-invade">Visão contra invade</a></li>
+        <li><a href="#objetivos">Dragão, arauto e barão</a></li>
+        <li><a href="#pathing">Pathing e resets</a></li>
+        <li><a href="#suporte">Suporte: roam e visão</a></li>
+      </ul>
+    </nav>
+
+    <article class="guia" id="ler-estatisticas">
+      <h2>Como ler winrate, pick e ban sem cair em armadilha</h2>
+      <p>
+        Winrate é a porcentagem de vitórias de um campeão nas partidas coletadas.
+        Sozinha, ela engana: um campeão com 58% de winrate em pouquíssimas partidas
+        pode estar só com sorte, enquanto outro com 51% em centenas de jogos mostra
+        uma tendência muito mais confiável. Por isso o JungleGG só exibe taxas com
+        <strong>amostra mínima</strong> e mostra a quantidade de partidas ao lado dos
+        números. Antes de trocar de campeão por causa de uma porcentagem bonita,
+        confira sempre quantos jogos sustentam aquela taxa.
+      </p>
+      <p>
+        A <strong>taxa de escolha (pick)</strong> mostra o quanto o campeão está sendo
+        jogado, e a <strong>taxa de banimento (ban)</strong> mostra o quanto os
+        adversários querem tirá-lo da partida. Ban alto nem sempre significa campeão
+        quebrado: muitas vezes é frustração acumulada, um campeão chato de enfrentar
+        ou um pick forte contra a composição que está na moda. Pick alto com winrate
+        estável costuma indicar um campeão seguro para aprender, porque ele funciona
+        em muitos contextos diferentes — inclusive nos jogos em que o time não joga
+        ao redor dele.
+      </p>
+      <h3>Um jeito prático de usar os três números</h3>
+      <ul>
+        <li><strong>Para escolher um main:</strong> prefira winrate consistente, amostra grande e pick moderado. Campeão muito banido rende poucas partidas de treino.</li>
+        <li><strong>Para banir:</strong> olhe o counter da sua rota e o que destrói o plano do seu time, não só o maior winrate da <a href="meta.html">página de meta</a>.</li>
+        <li><strong>Para desconfiar:</strong> winrate altíssimo com poucas partidas, ou que despenca quando a amostra cresce, é sinal de ruído — não de segredo.</li>
+      </ul>
+      <p>
+        Nenhum número substitui o contexto da sua partida: composição, elo, patch e
+        o quanto você domina o campeão pesam tanto quanto a estatística. Use os dados
+        como mapa, não como ordem. A página de <a href="campeoes.html">campeões</a>
+        reúne esses números por rota, e a de <a href="counter.html">counter</a> ajuda
+        a comparar confrontos diretos antes do draft terminar.
+      </p>
+    </article>
+
+    <article class="guia" id="primeiros-10-minutos">
+      <h2>Primeiros 10 minutos: um plano por tipo de jungler</h2>
+      <p>
+        Os primeiros minutos definem o ritmo da selva. Em vez de decorar uma rota
+        única, pense no <strong>tipo</strong> do seu campeão. Junglers de farm e
+        escalada querem limpar os campos com eficiência, proteger os próprios buffs
+        e chegar ao primeiro item sem entregar mortes bobas. Junglers de gank cedo
+        querem nível 3 rápido e uma rota com controle de grupo ou dano para visitar.
+        Junglers de invade querem saber onde o adversário começou para roubar campos
+        ou forçar luta quando têm vantagem de nível e de vida.
+      </p>
+      <p>
+        Antes do primeiro clear, responda três perguntas: onde o jungler inimigo
+        provavelmente começa? Qual rota do meu time tem o gank mais fácil nos
+        primeiros minutos? E qual objetivo nasce primeiro no meu lado do mapa?
+        Com essas respostas, a rota deixa de ser automática: você escolhe começar
+        perto da rota que quer ajudar, termina o clear do lado do objetivo que quer
+        contestar e evita atravessar o mapa sem motivo — cada deslocamento sem
+        campo, gank ou visão no caminho é tempo e ouro jogados fora.
+      </p>
+      <div class="guia__checklist">
+        <h3>Checklist dos primeiros 10 minutos</h3>
+        <ul>
+          <li>Ward defensiva ou leitura do início inimigo antes do primeiro buff.</li>
+          <li>Clear sem perder vida à toa: kite os monstros e use o smite com plano.</li>
+          <li>Olhe o mapa a cada campo — rota avançada sem visão é convite de gank.</li>
+          <li>Primeiro reset com objetivo: item fechado ou componente importante.</li>
+          <li>Chegue ao primeiro objetivo com vida, mana e smite disponíveis.</li>
+        </ul>
+      </div>
+      <p>
+        A página <a href="guia-10min.html">Guia 10 min</a> mostra, campeão a campeão,
+        o clear, os itens e a ordem de habilidades observados nas partidas coletadas,
+        em formato de checklist para acompanhar durante o jogo.
+      </p>
+    </article>
+
+    <article class="guia" id="visao-contra-invade">
+      <h2>Visão contra invade: wards que protegem a sua selva</h2>
+      <p>
+        Invade não se evita com sorte, se evita com informação. A ward mais valiosa
+        do início do jogo costuma ser a que cobre uma <strong>entrada da sua selva</strong>:
+        o rio perto do buff, a rampa ou o arbusto por onde o jungler inimigo precisa
+        passar para roubar seus campos. Se você vê o invade chegando, pode chamar a
+        rota mais próxima, trocar de lado do mapa ou simplesmente não morrer tentando
+        defender um campo sozinho. Morrer defendendo um buff custa o buff, o tempo de
+        respawn e, muitas vezes, o objetivo seguinte.
+      </p>
+      <p>
+        Ward boa também tem <strong>hora certa</strong>. Colocar visão muito cedo faz
+        ela expirar antes do momento perigoso; colocar tarde demais é enxergar o
+        problema já dentro de casa. Pense nos relógios da partida: buffs renascem,
+        o primeiro objetivo se aproxima, o suporte inimigo some do mapa. São esses
+        momentos que pedem ward nova. E visão sem leitura não serve: se o jungler
+        inimigo apareceu no topo, o dragão e a selva de baixo estão livres por alguns
+        segundos — use a informação, não só colete.
+      </p>
+      <h3>Erros comuns de visão</h3>
+      <ul>
+        <li>Wardar sempre o mesmo arbusto, mesmo quando o perigo vem do outro lado.</li>
+        <li>Guardar a ward de controle para depois e nunca usar na hora do objetivo.</li>
+        <li>Entrar na selva inimiga sem saber onde estão o jungler e as rotas vizinhas.</li>
+        <li>Não avisar o time: um ping no caminho do invade vale tanto quanto a ward.</li>
+      </ul>
+      <p>
+        Nas páginas de campeão do JungleGG, os mapas de ward e de presença mostram
+        onde os jogadores mais colocam visão e por onde costumam passar — um bom
+        ponto de partida para ajustar os seus pontos. Comece pela
+        <a href="campeoes.html">lista de campeões</a> e abra o seu main.
+      </p>
+    </article>
+
+    <article class="guia" id="objetivos">
+      <h2>Dragão, arauto e barão: como escolher o objetivo certo</h2>
+      <p>
+        Objetivo bom é objetivo <strong>com vantagem</strong>: mais jogadores por
+        perto, rotas empurradas, vida e ultimates disponíveis e visão ao redor.
+        Forçar dragão com a bot lane morta ou sem smite não é coragem, é doação.
+        Antes de começar, pergunte: quem chega primeiro na luta? Se a resposta for
+        o time inimigo, talvez o melhor objetivo seja o do outro lado do mapa —
+        trocar dragão por arauto, torres ou campos da selva inimiga mantém seu time
+        no jogo sem entregar uma luta perdida.
+      </p>
+      <p>
+        Cada objetivo pede um preparo diferente. O <strong>dragão</strong> recompensa
+        constância: empilhar almas muda o fim do jogo, então planeje a visão e o
+        reset um minuto antes dele nascer. O <strong>arauto</strong> (e as larvas do
+        vazio) vale pelo mapa: use-o na rota que já está ganhando para abrir torre
+        cedo e liberar seu laner para rodar. O <strong>barão</strong> é o objetivo
+        que mais pune pressa: comece com visão limpa ao redor, rotas laterais
+        empurradas e um plano claro de quando parar de bater e virar para lutar.
+      </p>
+      <div class="guia__checklist">
+        <h3>Antes de puxar qualquer objetivo</h3>
+        <ul>
+          <li>Visão ao redor colocada e visão inimiga removida.</li>
+          <li>Rotas próximas empurradas a seu favor.</li>
+          <li>Smite, vida e mana suficientes para terminar ou lutar.</li>
+          <li>Um plano B: se o time inimigo vier, vocês lutam, recuam ou trocam?</li>
+        </ul>
+      </div>
+      <p>
+        Estatística também entra aqui: campeões que fazem objetivos rápido ou que
+        lutam bem em rio fechado mudam a prioridade do mapa. Compare os números na
+        <a href="meta.html">página de meta</a> e veja quais picks estão convertendo
+        vantagem em objetivo neste patch.
+      </p>
+    </article>
+
+    <article class="guia" id="pathing">
+      <h2>Pathing: clear eficiente, resets e tempo bem gasto</h2>
+      <p>
+        Pathing é a arte de estar no lugar certo sem andar à toa. Um clear eficiente
+        limpa os campos na ordem que termina perto da próxima jogada: um gank, um
+        objetivo, um invade ou o reset. Quem limpa a selva inteira e só então decide
+        o que fazer chega atrasado em tudo. A regra prática é simples: <strong>termine
+        cada sequência de campos olhando para o mapa</strong> e já sabendo o próximo
+        passo. Se não há jogada, o próximo passo é o próximo campo — farm também é
+        uma decisão, não um castigo.
+      </p>
+      <p>
+        O <strong>reset</strong> (voltar à base) faz parte do pathing. Voltar com
+        ouro suficiente para um item importante, logo depois de uma jogada ou antes
+        de um objetivo, mantém você forte nos momentos que importam. Voltar toda
+        hora sem comprar nada relevante, ou ficar no mapa com 2.000 de ouro parado
+        enquanto o inimigo já comprou, é entregar vantagem de graça. Pense no ouro
+        no bolso como poder que ainda não existe: ele só vira força quando vira item.
+      </p>
+      <h3>Sinais de pathing ruim</h3>
+      <ul>
+        <li>Atravessar o mapa inteiro sem farmar, gankar ou wardar no caminho.</li>
+        <li>Esperar escondido num arbusto por tempo demais enquanto os campos renascem.</li>
+        <li>Forçar gank em rota sem controle de grupo só porque você já estava perto.</li>
+        <li>Ignorar campos renascidos do seu lado para perseguir uma luta já perdida.</li>
+      </ul>
+      <p>
+        A página de <a href="rotas.html">rotas</a> do JungleGG mostra os caminhos de
+        clear mais usados por campeão, com os tempos observados nas partidas. Use-a
+        para treinar a sequência no modo de treino até ela virar automática — aí sua
+        atenção fica livre para o mapa, que é onde o jogo se decide.
+      </p>
+    </article>
+
+    <article class="guia" id="suporte">
+      <h2>Suporte: roaming, visão e sinergia com o ADC</h2>
+      <p>
+        Suporte bom não é só escudo do ADC: é o segundo jungler do time em leitura
+        de mapa. O <strong>roaming</strong> — sair da bot lane para ajudar o meio,
+        acompanhar o jungler ou colocar visão profunda — funciona quando a rota está
+        segura: onda empurrada, ADC com vida e sem perigo imediato, ou o ADC voltando
+        à base. Sair com a onda vindo para a sua torre entrega farm, experiência e,
+        muitas vezes, a vida do seu atirador. Roam bom tem hora de sair e hora de voltar.
+      </p>
+      <p>
+        A <strong>visão do suporte</strong> decide objetivos antes da luta começar.
+        Ward de controle no rio do dragão, sentinelas nas entradas da selva inimiga
+        quando seu time está na frente e limpeza de visão antes do barão são jogadas
+        que não aparecem no placar, mas ganham partidas. E a <strong>sinergia com o
+        ADC</strong> importa desde o draft: suporte de engage pede um atirador que
+        acompanhe a entrada; suporte de peel e cura combina com quem precisa de
+        tempo para bater. A página de <a href="sinergias.html">sinergias</a> do
+        JungleGG mostra quais duplas de ADC e suporte mais vencem juntas nas partidas
+        coletadas, para você montar a bot lane com dados, não com achismo.
+      </p>
+      <div class="guia__checklist">
+        <h3>Checklist do suporte que roda o mapa</h3>
+        <ul>
+          <li>Empurre a onda antes de sair; avise o ADC do roam com ping.</li>
+          <li>Leve ward de controle para cada objetivo importante.</li>
+          <li>Acompanhe o jungler nos invades quando a bot lane estiver segura.</li>
+          <li>Volte a tempo da próxima onda e do próximo objetivo.</li>
+        </ul>
+      </div>
+      <p>
+        No JungleGG, a aba de suporte mostra métricas próprias da rota — visão,
+        cura e escudo, controle de grupo e confrontos suporte contra suporte —
+        porque medir suporte só por dano é medir errado. Alterne para Suporte na
+        <a href="/">página inicial</a> e compare os campeões da rota.
+      </p>
+    </article>
+
+    <section class="guias-fim">
+      <p>
+        Estes guias são atualizados conforme o jogo muda, mas o fundamento fica:
+        dado com amostra, plano antes da jogada e visão antes do objetivo. Para os
+        números do patch atual, veja a <a href="meta.html">meta da semana</a>; para
+        conhecer o projeto e suas fontes, leia a página <a href="sobre.html">sobre</a>.
+        Sugestões de novos guias podem ser enviadas pela página de
+        <a href="contato.html">contato</a>.
+      </p>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <div class="rodape__topo">
+      <a class="logo" href="/">
+        <img src="assets/logo.svg?v=2" alt="" width="36" height="36">
+        <span>JungleGG</span>
+      </a>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.navegacao">Navegação</h3>
+        <ul>
+          <li><a href="/" data-i18n="nav.inicio">Início</a></li>
+          <li><a href="rotas.html" data-i18n="nav.rotas">Rotas</a></li>
+          <li><a href="campeoes.html" data-i18n="nav.campeoes">Campeões</a></li>
+          <li><a href="meta.html" data-i18n="nav.meta">Meta</a></li>
+          <li><a href="counter.html" data-i18n="nav.counter">Counter</a></li>
+          <li><a href="guia-10min.html" data-i18n="nav.guia">Guia 10 min</a></li>
+          <li><a href="guias.html">Guias</a></li>
+          <li><a href="sinergias.html" data-i18n="nav.sinergias">Sinergias</a></li>
+          <li><a href="sobre.html" data-i18n="nav.sobre">Sobre</a></li>
+        </ul>
+      </div>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.legal">Legal</h3>
+        <ul>
+          <li><a href="privacidade.html" data-i18n="rodape.privacidade">Privacidade</a></li>
+          <li><a href="termos.html" data-i18n="rodape.termos">Termos de uso</a></li>
+          <li><a href="contato.html" data-i18n="rodape.contato">Contato</a></li>
+        </ul>
+      </div>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.contato">Contato</h3>
+        <ul>
+          <li><a href="https://github.com/Miguel-Wanzeler" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/miguel-wanzeler/" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+          <li><a href="mailto:contatomiguelwanzeler@gmail.com" data-i18n="rodape.contato">Contato</a></li>
+        </ul>
+      </div>
+      <div class="rodape__coluna">
+        <h3 data-i18n="rodape.apoie">Apoie</h3>
+        <p class="rodape__apoie-texto" data-i18n="rodape.apoieTexto">O JungleGG é gratuito. Uma doação via Pix ajuda a manter o site no ar.</p>
+        <a class="botao-apoie" href="apoie.html" data-i18n="rodape.apoieBotao">☕ Apoie o JungleGG</a>
+      </div>
+    </div>
+    <p class="rodape__legal">
+      © 2026 JungleGG. JungleGG isn't endorsed by Riot Games and doesn't reflect the views or
+      opinions of Riot Games or anyone officially involved in producing or managing League of
+      Legends. League of Legends and Riot Games are trademarks or registered trademarks of Riot
+      Games, Inc. League of Legends © Riot Games, Inc.
+    </p>
+  </footer>
+
+  <script defer src="/js/i18n.js?v=5"></script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "5b431ed7894144df900553e0594950d7"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

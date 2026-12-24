@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-i18n="title.home">JungleGG | Estatísticas para junglers</title>
+  <meta name="description" content="Estatísticas de jungle e suporte do League of Legends: winrate, pick, ban, builds, runas, rotas de clear, counters, sinergias e guias originais para jogar melhor.">
   <link rel="icon" href="assets/logo.svg?v=2" type="image/svg+xml">
 
   <!-- Fontes: Bricolage Grotesque (títulos e números) e Instrument Sans (textos) -->
@@ -11,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/guias.css?v=1">
   <link rel="stylesheet" href="css/idioma.css?v=1">
   <!-- Google AdSense: verificação de propriedade e anúncios -->
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9219474496914249"
@@ -33,6 +35,7 @@
         <a href="meta.html" data-i18n="nav.meta">Meta</a>
         <a href="counter.html" data-i18n="nav.counter">Counter</a>
         <a href="guia-10min.html" data-i18n="nav.guia">Guia 10 min</a>
+        <a href="guias.html">Guias</a>
         <a href="sinergias.html" data-i18n="nav.sinergias">Sinergias</a>
         <a href="sobre.html" data-i18n="nav.sobre">Sobre</a>
       </nav>
@@ -86,6 +89,56 @@
       <div class="grid" id="grid" aria-live="polite"></div>
       <a class="ver-todos" id="ver-todos" href="campeoes.html" data-i18n="home.verTodos">Ver todos os campeões</a>
     </section>
+
+    <!-- Conteúdo editorial estático: explica o projeto e linka os guias
+         mesmo sem JavaScript (leitores e robôs enxergam o mesmo texto). -->
+    <section class="home-guias" aria-label="Como o JungleGG ajuda você">
+      <h2>Dados da selva com explicação, não só números</h2>
+      <p>
+        O JungleGG coleta partidas ranqueadas de alto elo pela API oficial da Riot
+        Games e transforma esses jogos em estatísticas de jungle e de suporte:
+        winrate, taxa de escolha e de banimento, builds, runas, rotas de clear,
+        confrontos diretos (counters), sinergias entre ADC e suporte e mapas de
+        visão. As taxas só aparecem com amostra suficiente de partidas, e a
+        quantidade de jogos fica visível ao lado de cada número — assim você sabe
+        quando uma tendência é confiável e quando ainda é cedo para concluir
+        qualquer coisa.
+      </p>
+      <p>
+        Número sem interpretação não ganha partida. Por isso, além das tabelas, o
+        JungleGG publica guias originais em português explicando como ler as
+        estatísticas, planejar os primeiros minutos, wardar contra invade, escolher
+        entre dragão, arauto e barão, fazer pathing sem perder tempo e jogar de
+        suporte rodando o mapa. Comece por um destes:
+      </p>
+      <div class="home-guias__grid">
+        <a class="home-guias__card" href="guias.html#ler-estatisticas">
+          <h3>Como ler winrate, pick e ban</h3>
+          <p>Por que 58% em poucos jogos pode valer menos que 51% em centenas, e como usar os três números para escolher main e ban.</p>
+        </a>
+        <a class="home-guias__card" href="guias.html#primeiros-10-minutos">
+          <h3>Primeiros 10 minutos</h3>
+          <p>Um plano de início de jogo por tipo de jungler — farm, gank cedo ou invade — com checklist para acompanhar na partida.</p>
+        </a>
+        <a class="home-guias__card" href="guias.html#visao-contra-invade">
+          <h3>Visão contra invade</h3>
+          <p>Onde e quando wardar para enxergar o invade chegando, proteger seus buffs e transformar informação em objetivo.</p>
+        </a>
+        <a class="home-guias__card" href="guias.html#objetivos">
+          <h3>Dragão, arauto e barão</h3>
+          <p>Como decidir o objetivo certo, quando trocar um pelo outro e o que preparar antes de puxar qualquer um deles.</p>
+        </a>
+        <a class="home-guias__card" href="guias.html#pathing">
+          <h3>Pathing e resets</h3>
+          <p>Clear eficiente, resets na hora certa e os sinais de que você está andando pelo mapa sem ganhar nada com isso.</p>
+        </a>
+        <a class="home-guias__card" href="guias.html#suporte">
+          <h3>Suporte: roam e visão</h3>
+          <p>Quando sair da bot lane, como a visão do suporte decide objetivos e como montar a dupla com o ADC usando as sinergias.</p>
+        </a>
+      </div>
+      <a class="ver-todos" href="guias.html">Ver todos os guias</a>
+    </section>
   </main>
 
   <footer class="rodape">
@@ -103,6 +156,7 @@
           <li><a href="meta.html" data-i18n="nav.meta">Meta</a></li>
           <li><a href="counter.html" data-i18n="nav.counter">Counter</a></li>
           <li><a href="guia-10min.html" data-i18n="nav.guia">Guia 10 min</a></li>
+          <li><a href="guias.html">Guias</a></li>
           <li><a href="sinergias.html" data-i18n="nav.sinergias">Sinergias</a></li>
           <li><a href="sobre.html" data-i18n="nav.sobre">Sobre</a></li>
         </ul>
