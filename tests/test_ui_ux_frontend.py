@@ -22,9 +22,10 @@ FRONTEND = RAIZ / "frontend"
 PAGINAS = ["index.html", "rotas.html", "campeoes.html", "meta.html",
            "counter.html", "sobre.html", "campeao.html", "privacidade.html",
            "termos.html", "contato.html", "guia-10min.html",
-           "sinergias.html"]
+           "sinergias.html", "guias.html", "apoie.html"]
 NAV_ESPERADO = ["/", "rotas.html", "campeoes.html", "meta.html",
-                "counter.html", "guia-10min.html", "sinergias.html",
+                "counter.html", "guia-10min.html", "guias.html",
+                "sinergias.html",
                 "sobre.html"]
 
 
@@ -115,7 +116,7 @@ class TestNavegacaoHarmonizada(unittest.TestCase):
 
     def test_chaves_nav_existem_pt_en(self):
         i18n = ler("js/i18n.js")
-        for chave in ["nav.meta", "nav.counter", "nav.guia", "nav.sinergias"]:
+        for chave in ["nav.meta", "nav.counter", "nav.guia", "nav.guias", "nav.sinergias"]:
             self.assertIn(f'"{chave}"', i18n)
 
 
