@@ -224,7 +224,9 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
 
 def _ip_cliente(request: Request):
     if TRUST_PROXY_HEADERS:
-        encaminhado = request.headers.get("x-forwarded-for", "").split(",", 1)[0].strip()
+        # Última entrada: a que o proxy da borda acrescentou. A primeira
+        # é o que o cliente mandou (forjável, furava o rate limit).
+        encaminhado = request.headers.get("x-forwarded-for", "").rsplit(",", 1)[-1].strip()
         try:
             return str(ipaddress.ip_address(encaminhado))
         except ValueError:
@@ -1572,7 +1574,7 @@ async def sitemap(request: Request):
             base = "https://" + base.removeprefix("http://")
     atualizado = dados.get("atualizado", "")
     lastmod = atualizado[:10] if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(atualizado)[:10]) else ""
-    paginas = ["", "campeoes.html", "rotas.html", "meta.html", "guia-10min.html", "guias.html", "sinergias.html", "sobre.html", "apoie.html", "privacidade.html", "termos.html", "contato.html"]
+    paginas = ["", "campeoes.html", "rotas.html", "meta.html", "guia-10min.html", "sinergias.html", "sobre.html", "apoie.html", "privacidade.html", "termos.html", "contato.html"]
     linhas = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
